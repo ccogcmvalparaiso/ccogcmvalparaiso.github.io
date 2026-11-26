@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="noturno">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com https://www.gstatic.com https://cdnjs.cloudflare.com https://maps.googleapis.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://tile.openstreetmap.org https://unpkg.com https://*.googleapis.com https://*.gstatic.com; connect-src 'self' https://*.googleapis.com https://firestore.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.gstatic.com https://*.tile.openstreetmap.org https://tile.openstreetmap.org https://photon.komoot.io https://nominatim.openstreetmap.org https://viacep.com.br https://api.emailjs.com https://cdnjs.cloudflare.com http: https:; font-src 'self' data: https://fonts.gstatic.com; media-src 'self' blob: mediastream:; worker-src 'self' blob:; child-src 'self' blob:;">
+  <meta name="theme-color" content="#0C1B45">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CCO GCM">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>GCM Valparaíso de Goiás - CCO Viaturas 02</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header id="barraTopo">
+    <div class="topo-linha-1">
+      <div class="marca">
+        <div class="logo-gcm-wrap">
+          <button type="button" class="btn-logo-gcm" id="btnLogoGcm" aria-haspopup="true" aria-expanded="false" title="Clique no brasão GCM para abrir opções rápidas (Menu, Atualizar app, Sair)">
+            <img src="logo.png" alt="GCM Valparaíso de Goiás" class="marca-logo">
+          </button>
+          <div id="menuLogoGcm" class="menu-logo-gcm oculto" role="menu">
+            <div class="mlg-cab">GCM Valparaíso · CCO</div>
+            <button type="button" class="mlg-item" id="btnLogoAbrirMenu" role="menuitem">Menu CCO</button>
+            <button type="button" class="mlg-item" id="btnLogoAtualizar" role="menuitem">Atualizar app</button>
+            <button type="button" class="mlg-item mlg-sair" id="btnLogoSair" role="menuitem">Sair da conta</button>
+          </div>
+        </div>
+        <div class="marca-texto">
+          <div class="marca-titulo">CCO - Controle e Monitoramento de Viaturas</div>
+          <div class="marca-org">GCM · Valparaíso de Goiás · Versão 02 (Nuvem)</div>
+          <div class="marca-status-linha">
+            <span class="marca-sub" id="indicadorGps">GPS: desconectado</span>
+            <span class="marca-sub" id="indicadorNuvem">Nuvem: conectando...</span>
+            <span class="marca-perfil-wrap"><span id="avatarPerfilTopo"></span><span class="marca-sub" id="indicadorPerfil"></span></span>
+          </div>
+          <div class="marca-sub" id="indicadorPlantao">Operador de Serviço CCO: não assumido</div>
+        </div>
+      </div>
+      <div class="acoes-destaque">
+        <button type="button" class="btn btn-destaque-plantao" id="btnPlantao" title="Assumir o posto de Operador CCO do dia ou consultar o Livro de Assunções">Assumir Plantão</button>
+        <button type="button" class="btn btn-destaque-resumo" id="btnResumo" title="Gerar Resumo Oficial do Turno em PDF ou WhatsApp">Resumo do Turno</button>
+      </div>
+    </div>
+    <div class="topo-linha-2">
+      <button type="button" class="btn btn-gaveta-toggle" id="btnAbrirGaveta" aria-label="Abrir barra lateral de opções" aria-expanded="false" title="Abrir menu lateral (GPS, Biblioteca, Backup, Setores, Usuários, Conta)">
+        <span class="icone-menu-linhas" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="btn-gaveta-rotulo">Menu</span>
+      </button>
+      <nav class="contadores" id="contadores">
+        <button class="contador c-total ativo" data-filtro="Todos"><span class="num" id="cntTotal">0</span><span class="rot">Total</span></button>
+        <button class="contador c-operacao" data-filtro="Em Operação"><span class="num" id="cntOperacao">0</span><span class="rot">Em Operação</span></button>
+        <button class="contador c-disponivel" data-filtro="Disponível"><span class="num" id="cntDisponivel">0</span><span class="rot">Disponíveis</span></button>
+        <button class="contador c-manutencao" data-filtro="Em Manutenção"><span class="num" id="cntManutencao">0</span><span class="rot">Em Manutenção</span></button>
+        <button class="contador c-baixada" data-filtro="Baixada"><span class="num" id="cntBaixada">0</span><span class="rot">Baixadas</span></button>
+      </nav>
+      <div id="relogio" class="relogio" title="Data e horário atuais">--:--:--</div>
+    </div>
+  </header>
+
+  <div id="gavetaFundo" class="gaveta-fundo oculto" aria-hidden="true"></div>
+  <aside id="gavetaLateral" class="gaveta-lateral" aria-label="Menu lateral do sistema CCO" aria-hidden="true">
+    <div class="gaveta-topo">
+      <div class="gaveta-marca">
+        <img src="logo.png" alt="GCM" class="gaveta-logo">
+        <div>
+          <div class="gaveta-tit">Menu CCO</div>
+          <div class="gaveta-sub">GCM Valparaíso de Goiás</div>
+        </div>
+      </div>
+      <button type="button" class="btn btn-mini" id="btnFecharGaveta">Fechar</button>
+    </div>
+    <div id="gavetaUsuarioBox" class="gaveta-usuario-box"></div>
+    <div class="gaveta-corpo">
+      <div class="gaveta-grupo">
+        <div class="gaveta-grupo-tit">Plantão e Documentos</div>
+        <button type="button" class="gaveta-item destaque" id="btnGavetaPlantao">Assumir Plantão / Plantão CCO</button>
+        <button type="button" class="gaveta-item" id="btnGavetaResumo">Resumo do Turno</button>
+        <button type="button" class="gaveta-item" id="btnBiblioteca" title="Consultar turnos encerrados e baixar PDFs antigos">Biblioteca de Turnos</button>
+        <button type="button" class="gaveta-item" id="btnGavetaRelatorioMancha" title="Imprimir ou gerar PDF da Mancha Criminal e Mapa Criminal">Relatório Mancha / Mapa (PDF)</button>
+        <button type="button" class="gaveta-item btn-admin-so" id="btnGavetaMapeamentoTurno" title="Relatório PDF de Mapeamento e Comprovação de Pontos do Turno (exclusivo Administrador)">Mapeamento do Turno (PDF Admin)</button>
+      </div>
+      <div class="gaveta-grupo">
+        <div class="gaveta-grupo-tit">Monitoramento e Mapa</div>
+        <button type="button" class="gaveta-item btn-mestre-so" id="btnGps" title="Configuração do servidor GPS/Traccar (exclusivo Admin Mestre)">Configurar GPS (Mestre)</button>
+        <button type="button" class="gaveta-item" id="btnSimular">Simular Movimento GPS: OFF</button>
+        <button type="button" class="gaveta-item btn-mestre-so" id="btnConfig" title="Coordenadas centrais, setores e chave Google Maps (exclusivo Admin Mestre)">Mapa e Setores (Mestre)</button>
+      </div>
+      <div class="gaveta-grupo btn-admin-so">
+        <div class="gaveta-grupo-tit">Gestão e Segurança</div>
+        <button type="button" class="gaveta-item btn-mestre-so" id="btnBackup" title="Backup de Segurança da Informação (exclusivo Admin Mestre)">Backup de Segurança (Mestre)</button>
+        <button type="button" class="gaveta-item btn-admin-so" id="btnUsuarios" title="Aprovar e gerenciar contas">Usuários</button>
+      </div>
+      <div class="gaveta-grupo">
+        <div class="gaveta-grupo-tit">Conta e Sistema</div>
+        <button type="button" class="gaveta-item" id="btnMinhaSenha" title="Vincular matrícula, foto individual e alterar senha">Minha conta</button>
+        <button type="button" class="gaveta-item" id="btnInstalarApp" title="Instalar no celular/tablet ou gerar arquivo APK Android sem Play Store">Instalar App / APK Celular</button>
+        <button type="button" class="gaveta-item" id="btnAtualizarApp" title="Recarregar versão mais recente do sistema">Atualizar app</button>
+        <button type="button" class="gaveta-item btn-sair" id="btnSair" title="Sair da conta">Sair da conta</button>
+      </div>
+    </div>
+  </aside>
+
+  <div id="alertaPlantaoBanner" class="alerta-plantao-banner oculto" role="alert">
+    <div class="apb-texto" id="alertaPlantaoTexto"></div>
+    <div class="apb-acoes">
+      <button type="button" class="btn btn-mini btn-primario" id="btnAlertaEncerrarPlantao">Encerrar Plantão (Foto Final)</button>
+      <button type="button" class="btn btn-mini" id="btnAlertaSilenciar">Lembrar depois</button>
+    </div>
+  </div>
+
+  <div id="alertaBackupBanner" class="alerta-backup-banner btn-mestre-so oculto" role="alert">
+    <div class="apb-texto" id="alertaBackupTexto"></div>
+    <div class="apb-acoes">
+      <button type="button" class="btn btn-mini btn-primario" id="btnAlertaFazerBackup">Fazer Backup Agora</button>
+      <button type="button" class="btn btn-mini" id="btnAlertaBackupSilenciar">Lembrar depois</button>
+    </div>
+  </div>
+
+  <div id="alertaGpsAtivoBanner" class="alerta-gps-ativo-banner oculto" role="status">
+    <div class="apb-texto" id="alertaGpsAtivoTexto"></div>
+    <div class="apb-acoes">
+      <button type="button" class="btn btn-mini" id="btnGpsBannerCentralizar">Ver no Mapa</button>
+      <button type="button" class="btn btn-mini btn-perigo" id="btnGpsBannerDesligar">Desligar GPS (Almoço/Pausa)</button>
+    </div>
+  </div>
+
+  <div id="alertaPerimetroBanner" class="alerta-perimetro-banner oculto" role="status">
+    <div class="apb-texto" id="alertaPerimetroTexto"></div>
+    <div class="apb-acoes">
+      <button type="button" class="btn btn-mini" id="btnPerimetroVerMapa">Ver no Mapa</button>
+      <button type="button" class="btn btn-mini" id="btnPerimetroCiente">Ciente (30 min)</button>
+    </div>
+  </div>
+
+  <main id="principal">
+    <section id="colMapa">
+      <div id="mapa"></div>
+      <div class="mapa-modos" id="mapaModos">
+        <button class="modo" data-modo="tempo">Tempo real</button>
+        <button class="modo" data-modo="ocorrencias">Trajeto das ocorrências</button>
+        <button class="modo ativo" data-modo="ambos">Ambos</button>
+      </div>
+      <div class="mapa-controles-dir">
+        <button class="btn mapa-mancha-btn" id="btnManchaMapa" title="Abrir Mancha Criminal (mapa de calor por incidência, crime e horário)">Mancha Criminal</button>
+        <button class="btn mapa-setores-btn" id="btnSetoresMapa" title="Selecionar ou desenhar limites territoriais dos setores">Setores</button>
+        <button class="btn mapa-tema" id="btnTema" title="Alternar modo noturno e claro">Modo claro</button>
+        <button class="btn mapa-expandir" id="btnExpandir">Expandir mapa</button>
+      </div>
+      <div id="painelSetoresMapa" class="painel-setores-mapa oculto">
+        <div class="psm-topo">
+          <b>Setores no Mapa (Território)</b>
+          <button type="button" class="btn btn-mini" id="btnFecharSetoresMapa">Fechar</button>
+        </div>
+        <div id="psmResumoAtivos" class="psm-resumo">Marque os quadrados abaixo para exibir um ou mais setores juntos.</div>
+        <div class="psm-atalhos">
+          <button type="button" class="btn btn-mini btn-primario" id="btnSetoresTodos">Marcar todos</button>
+          <button type="button" class="btn btn-mini" id="btnSetoresNenhum">Nenhum (sem cores)</button>
+        </div>
+        <div id="listaSetoresMapa" class="psm-lista"></div>
+        <div class="psm-rodape psm-edicao-so btn-mestre-so">
+          <button type="button" class="btn btn-mini" id="btnSetoresModelo">Restaurar modelo Valparaíso</button>
+          <button type="button" class="btn btn-mini btn-perigo" id="btnSetoresLimparTodos">Apagar limites</button>
+        </div>
+      </div>
+      <div id="painelManchaMapa" class="painel-mancha-mapa oculto">
+        <div class="psm-topo">
+          <b>Mancha Criminal (Mapa de Calor)</b>
+          <div class="pmm-topo-acoes">
+            <button type="button" class="btn btn-mini btn-primario" id="btnManchaToggle">Ligar Mancha</button>
+            <button type="button" class="btn btn-mini" id="btnFecharManchaMapa">Fechar</button>
+          </div>
+        </div>
+        <div id="pmmDemoAviso" class="pmm-demo-aviso oculto">
+          <span>BASE EXEMPLO (IMPRENSA 2026 · VALPARAÍSO): somente visualização, nada é salvo no banco oficial.</span>
+          <button type="button" class="btn btn-mini btn-perigo" id="btnManchaSairDemo">Sair dos exemplos</button>
+        </div>
+        <div class="pmm-corpo">
+          <div class="pmm-abas-modo">
+            <button type="button" class="btn btn-mini btn-primario" id="btnManchaModoTotal">Total (Todos os Crimes)</button>
+            <button type="button" class="btn btn-mini" id="btnManchaModoFiltro">Por Crime / Categoria</button>
+          </div>
+          <div id="pmmBlocoFiltroCrime" class="pmm-bloco-filtro oculto">
+            <label for="manchaCategoria">Categoria criminal</label>
+            <select id="manchaCategoria"></select>
+            <div id="pmmCrimeAtivoBox" class="pmm-crime-ativo oculto">
+              <span id="pmmCrimeAtivoTxt"></span>
+              <button type="button" class="btn btn-mini" id="btnManchaLimparCrime">Ver todos</button>
+            </div>
+          </div>
+          <div class="grade-2">
+            <div>
+              <label for="manchaPeriodo">Período analisado</label>
+              <select id="manchaPeriodo">
+                <option value="24">Últimas 24 horas</option>
+                <option value="168">Últimos 7 dias (1 semana)</option>
+                <option value="360">Últimos 15 dias</option>
+                <option value="720" selected>Últimos 30 dias</option>
+                <option value="1440">Últimos 60 dias</option>
+                <option value="2160">Últimos 90 dias</option>
+                <option value="4320">Últimos 180 dias</option>
+                <option value="8760">Último ano (365 dias)</option>
+                <option value="0">Todo o histórico</option>
+              </select>
+            </div>
+            <div>
+              <label for="manchaHorario">Faixa de horário</label>
+              <select id="manchaHorario">
+                <option value="todos" selected>Todos os horários</option>
+                <option value="madrugada">Madrugada (00h às 06h)</option>
+                <option value="manha">Manhã (06h às 12h)</option>
+                <option value="tarde">Tarde (12h às 18h)</option>
+                <option value="noite">Noite (18h às 00h)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grade-2">
+            <div>
+              <label for="manchaPeso">Cálculo da mancha</label>
+              <select id="manchaPeso">
+                <option value="incidencia" selected>Por Quantidade (Incidência)</option>
+                <option value="gravidade">Por Gravidade (Peso Criminal)</option>
+              </select>
+            </div>
+            <div>
+              <label for="manchaRaio">Alcance da mancha</label>
+              <select id="manchaRaio">
+                <option value="compacto">Compacto (por rua/quadra)</option>
+                <option value="medio" selected>Médio (por bairro)</option>
+                <option value="amplo">Amplo (por região/setor)</option>
+              </select>
+            </div>
+          </div>
+          <div class="pmm-checks">
+            <label class="login-check"><input type="checkbox" id="chkManchaOcultarPinos"> Ocultar pinos numerados (ver só a mancha limpa)</label>
+            <label class="login-check"><input type="checkbox" id="chkManchaContornoSetores" checked> Mostrar contorno dos Setores por cima da mancha</label>
+          </div>
+          <div class="pmm-secao">
+            <div class="pmm-secao-tit">Diagnóstico Tático do Filtro</div>
+            <div id="pmmDiagnostico" class="pmm-diag"></div>
+          </div>
+          <div class="pmm-secao">
+            <div class="pmm-secao-tit">Crimes Mais Incidentes (clique para isolar na mancha)</div>
+            <div id="pmmTopCrimes" class="pmm-top-lista"></div>
+          </div>
+          <div class="pmm-acoes-relatorio">
+            <button type="button" class="btn btn-primario" id="btnRelatorioMancha">Imprimir / Relatório Oficial (PDF + Print do Mapa)</button>
+          </div>
+          <div class="pmm-demo-rodape">
+            <button type="button" class="btn btn-mini" id="btnManchaDemo">Ver exemplos reais da imprensa 2026 (não salva no banco)</button>
+          </div>
+        </div>
+      </div>
+      <div id="legendaMancha" class="legenda-mancha oculto"></div>
+      <div id="legendaOc" class="legenda-oc oculto"></div>
+      <div id="avisoOffline" class="aviso-offline oculto">Sem internet: o mapa base está indisponível. As viaturas continuam sendo controladas normalmente.</div>
+      <div id="avisoReposicionar" class="aviso-reposicionar oculto">
+        <span id="textoReposicionar"></span>
+        <button class="btn btn-mini" id="btnCancelarReposicionar">Cancelar</button>
+      </div>
+      <div id="barraDesenhoSetor" class="aviso-reposicionar barra-desenho-setor oculto">
+        <span id="textoDesenhoSetor"></span>
+        <div class="bds-acoes">
+          <button type="button" class="btn btn-mini" id="btnDesfazerPontoSetor">Desfazer ponto</button>
+          <button type="button" class="btn btn-mini" id="btnLimparPontosSetor">Limpar pontos</button>
+          <button type="button" class="btn btn-mini btn-primario" id="btnConcluirSetor">Concluir setor</button>
+          <button type="button" class="btn btn-mini btn-perigo" id="btnCancelarDesenhoSetor">Cancelar</button>
+        </div>
+      </div>
+      <button type="button" class="aba-reabrir-painel oculto" id="btnReabrirPainelDir" title="Mostrar painel de Operações / Viaturas" aria-label="Mostrar painel de Operações">&lt;</button>
+    </section>
+
+    <div id="divisorPainel" class="divisor-painel" title="Arraste para a esquerda ou direita para ajustar a largura (duplo clique restaura)">
+      <button type="button" class="divisor-btn-recolher" id="btnTogglePainelDir" title="Recolher painel para expandir o mapa" aria-label="Recolher painel">&gt;</button>
+      <div class="divisor-alca" aria-hidden="true"><span></span><span></span><span></span></div>
+    </div>
+
+    <aside id="colPainel">
+      <div class="abas" id="abas">
+        <button class="aba ativa" data-aba="operacao">Operação</button>
+        <button class="aba" data-aba="efetivo">Efetivo</button>
+        <button class="aba" data-aba="frota">Frota</button>
+        <button class="aba" data-aba="ocorrencias">Ocorrências</button>
+        <button class="aba" data-aba="historico">Histórico</button>
+      </div>
+
+      <div class="painel-aba" id="aba-operacao">
+        <div class="filtros">
+          <input type="search" id="buscaOperacao" placeholder="Buscar prefixo, placa ou matrícula">
+          <select id="filtroStatus"></select>
+          <select id="filtroSetor"></select>
+        </div>
+        <div id="listaOperacao" class="lista"></div>
+      </div>
+
+      <div class="painel-aba aba-efetivo-limpa oculto" id="aba-efetivo">
+        <div class="ef-topo-acoes">
+          <button type="button" class="btn btn-primario btn-novo-efetivo-topo" id="btnNovoEfetivoFlutuante" title="Cadastrar novo integrante no Efetivo">+ Cadastrar integrante</button>
+          <input type="search" id="buscaEfetivo" placeholder="Buscar nome, matrícula ou cargo">
+        </div>
+        <div id="listaEfetivo" class="lista"></div>
+      </div>
+
+      <div class="painel-aba aba-rolavel oculto" id="aba-frota">
+        <div class="formulario btn-mestre-so" id="formFrotaBox">
+          <input type="hidden" id="fId">
+          <div class="grade-2">
+            <input type="text" id="fPrefixo" placeholder="Inicial/Prefixo (ex: VTR-01)">
+            <input type="text" id="fPlaca" placeholder="Placa">
+          </div>
+          <input type="text" id="fModelo" placeholder="Modelo">
+          <select id="fOrigem">
+            <option>GPS Instalado / Rastreador</option>
+            <option>Celular do Chefe - Traccar</option>
+            <option>Híbrido (Rastreador + Celular)</option>
+            <option>Manual na Base</option>
+            <option>Sem localização (relato do chefe)</option>
+          </select>
+          <div class="grade-2">
+            <input type="text" id="fImei" placeholder="ID / IMEI do Rastreador">
+            <input type="text" id="fImeiCelular" placeholder="ID do Celular do Chefe (Traccar)">
+          </div>
+          <div class="grade-2">
+            <select id="fSetor"></select>
+            <select id="fStatus"></select>
+          </div>
+          <div class="linha-botoes">
+            <button class="btn btn-primario" id="btnSalvarFrota">Salvar viatura</button>
+            <button class="btn" id="btnLimparFrota">Limpar</button>
+          </div>
+        </div>
+        <div id="listaFrota" class="lista"></div>
+      </div>
+
+      <div class="painel-aba oculto" id="aba-ocorrencias">
+        <div class="linha-botoes oc-botoes-wrap">
+          <button class="btn btn-primario" id="btnNovaOc">+ Nova ocorrência</button>
+          <button class="btn" id="btnPainelOc">Mapa criminal</button>
+          <button class="btn btn-primario" id="btnRelatorioManchaOc">Relatório Mancha / Mapa (PDF)</button>
+          <button class="btn btn-mestre-so" id="btnFocoOc">Foco dos Setores</button>
+          <button class="btn btn-mestre-so" id="btnCatalogoOc">Catálogo de condutas</button>
+        </div>
+        <div class="filtros">
+          <select id="ocPeriodo"></select>
+          <select id="ocSetor"></select>
+          <select id="ocTipo"></select>
+        </div>
+        <div id="listaOcorrencias" class="lista"></div>
+      </div>
+
+      <div class="painel-aba oculto" id="aba-historico">
+        <div class="filtros">
+          <input type="search" id="buscaHistorico" placeholder="Filtrar histórico">
+        </div>
+        <div id="listaHistorico" class="lista"></div>
+      </div>
+    </aside>
+  </main>
+
+  <div id="modalFundo" class="modal-fundo oculto">
+    <div class="modal-caixa">
+      <div class="modal-topo">
+        <h2 id="modalTitulo"></h2>
+        <button class="btn btn-mini" id="modalFechar">Fechar</button>
+      </div>
+      <div class="modal-corpo" id="modalCorpo"></div>
+      <div class="modal-rodape" id="modalRodape"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast oculto"></div>
+
+  <nav id="barraMobile" class="barra-mobile" aria-label="Navegação mobile">
+    <button type="button" class="mob-btn" data-mob="menu">Menu</button>
+    <button type="button" class="mob-btn ativo" data-mob="painel">Painel CCO</button>
+    <button type="button" class="mob-btn" data-mob="mapa">Mapa</button>
+  </nav>
+
+  <div id="modalAuthFundo" class="modal-fundo oculto" style="z-index:3500">
+    <div class="modal-caixa">
+      <div class="modal-topo">
+        <h2 id="modalAuthTitulo"></h2>
+        <button type="button" class="btn btn-mini" id="modalAuthFechar">Fechar</button>
+      </div>
+      <div class="modal-corpo" id="modalAuthCorpo"></div>
+      <div class="modal-rodape" id="modalAuthRodape"></div>
+    </div>
+  </div>
+
+  <div id="telaLogin" class="login-fundo oculto">
+    <div class="login-caixa">
+      <img src="logo.png" alt="GCM Valparaíso de Goiás" class="login-logo">
+      <h1>CCO Viaturas</h1>
+      <div class="login-sub">GCM · Valparaíso de Goiás · Acesso Individual</div>
+
+      <div class="login-abas">
+        <button type="button" class="login-aba ativa" data-login-aba="entrar">Entrar</button>
+        <button type="button" class="login-aba" data-login-aba="cadastrar">Criar conta</button>
+      </div>
+
+      <form id="formLogin" autocomplete="off">
+        <label for="loginUsuario">Login ou Matrícula</label>
+        <input type="text" id="loginUsuario" placeholder="Ex.: admin, 2001 ou silva" required>
+        <label for="loginSenha">Senha</label>
+        <input type="password" id="loginSenha" placeholder="Digite sua senha" required>
+        <label class="login-check"><input type="checkbox" id="loginManter" checked> Manter conectado neste aparelho</label>
+        <button type="submit" class="btn btn-primario login-entrar">Entrar no CCO</button>
+      </form>
+
+      <form id="formCadastro" class="oculto" autocomplete="off">
+        <label>Foto de identificação do GCM (obrigatória para aprovação)</label>
+        <div class="cad-foto-area">
+          <div id="cadFotoBox" class="cad-foto-box" title="Clique para ampliar"></div>
+          <div class="cad-foto-acoes">
+            <button type="button" class="btn btn-mini btn-primario" id="btnCadCamera">Tirar foto agora (Câmera)</button>
+            <input type="file" id="cadFotoCam" accept="image/*" capture="user" class="oculto-input">
+            <label class="btn btn-mini" for="cadFotoArq">Anexar foto (Galeria)</label>
+            <input type="file" id="cadFotoArq" accept="image/*" class="oculto-input">
+            <button type="button" class="btn btn-mini" id="btnCadRemoverFoto">Remover foto</button>
+          </div>
+        </div>
+        <div class="cad-foto-dica" id="cadFotoStatus">Tire uma foto do rosto agora ou anexe uma foto sua da galeria.</div>
+
+        <label for="cadNomeCompleto">Nome Completo</label>
+        <input type="text" id="cadNomeCompleto" placeholder="Ex.: Anderson Pereira Costa" required>
+        <label for="cadNome">Nome de Guerra</label>
+        <input type="text" id="cadNome" placeholder="Ex.: GCM Silva" required>
+        <label for="cadEmail">E-mail para confirmação (Gmail, Outlook ou institucional)</label>
+        <input type="email" id="cadEmail" placeholder="Ex.: seu.nome@gmail.com" required>
+        <label for="cadMatricula">Matrícula ou Nº Provisório (opcional)</label>
+        <input type="text" id="cadMatricula" placeholder="Ex.: 050 ou provisório (pode atualizar depois)">
+        <label for="cadLogin">Crie seu Login de acesso (sem espaços)</label>
+        <input type="text" id="cadLogin" placeholder="Ex.: silva ou anderson" required>
+        <div class="cad-perfil-fixo-box">
+          <b>Perfil inicial de acesso:</b> Visualizador (Consulta)<br>
+          <small>Por segurança, todo novo cadastro inicia como Visualizador. Após a aprovação, o Administrador promove quem exercerá função de Operador / Plantão.</small>
+        </div>
+        <label for="cadSenha1">Crie sua senha (mínimo 4 caracteres)</label>
+        <input type="password" id="cadSenha1" placeholder="Digite uma senha" required>
+        <label for="cadSenha2">Confirme sua senha</label>
+        <input type="password" id="cadSenha2" placeholder="Repita a senha" required>
+        <button type="submit" class="btn btn-primario login-entrar">Criar minha conta</button>
+      </form>
+
+      <div id="loginErro" class="motivo" style="margin-top:8px;text-align:center"></div>
+      <div id="loginOk" class="login-ok"></div>
+    </div>
+  </div>
+
+  <div id="modalCameraFundo" class="modal-fundo oculto" style="z-index:6000">
+    <div class="modal-caixa modal-camera-caixa">
+      <div class="modal-topo">
+        <h2>Tirar Foto pela Câmera</h2>
+        <button type="button" class="btn btn-mini" id="btnCamFechar">Fechar</button>
+      </div>
+      <div class="modal-corpo" style="text-align:center">
+        <div class="cam-video-wrap">
+          <video id="camVideo" autoplay playsinline muted></video>
+        </div>
+        <div id="camStatus" class="card-meta" style="margin-top:8px">Posicione o rosto no centro e clique em Capturar Foto.</div>
+      </div>
+      <div class="modal-rodape">
+        <button type="button" class="btn" id="btnCamAlternar">Trocar câmera</button>
+        <button type="button" class="btn" id="btnCamCancelar">Cancelar</button>
+        <button type="button" class="btn btn-primario" id="btnCamCapturar">Capturar Foto</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalFotoZoomFundo" class="modal-fundo oculto" style="z-index:6100">
+    <div class="modal-caixa modal-zoom-caixa">
+      <div class="modal-topo">
+        <h2 id="zoomFotoTitulo">Foto de Identificação</h2>
+        <button type="button" class="btn btn-mini" id="btnZoomFechar">Fechar</button>
+      </div>
+      <div class="modal-corpo" style="text-align:center">
+        <img id="zoomFotoImg" class="zoom-foto-img" src="" alt="">
+        <div id="zoomFotoSub" class="card-meta" style="margin-top:10px;font-size:13px"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+  <script src="cloud.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

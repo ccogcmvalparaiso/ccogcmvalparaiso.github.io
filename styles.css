@@ -1,0 +1,3192 @@
+:root {
+  --bg: #060F2B;
+  --painel: #0C1B45;
+  --painel-2: #13296B;
+  --borda: #2A4CA8;
+  --prata: #FFFFFF;
+  --texto: #F4F7FF;
+  --texto-suave: #A9BAE0;
+  --verde: #2ECC71;
+  --azul: #4DA3FF;
+  --amarelo: #F1C40F;
+  --vermelho: #E74C3C;
+  --destaque: #FFFFFF;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--texto);
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.oculto { display: none !important; }
+
+/* ---------- Barra superior ---------- */
+#barraTopo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  background: var(--painel);
+  border-bottom: 2px solid var(--borda);
+}
+.marca { display: flex; align-items: center; gap: 10px; }
+.marca-icone { font-size: 28px; color: var(--destaque); }
+.marca-titulo { font-weight: 700; font-size: 16px; letter-spacing: .4px; }
+.marca-sub { font-size: 12px; color: var(--texto-suave); }
+.marca-sub.conectado { color: var(--verde); }
+.marca-sub.erro { color: var(--vermelho); }
+.relogio {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--destaque);
+  padding: 2px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  background: var(--bg);
+}
+.contadores { display: flex; gap: 8px; }
+.contador {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 92px;
+  padding: 4px 10px;
+  background: var(--bg);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-bottom: 4px solid var(--prata);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.contador .num { font-size: 22px; font-weight: 700; line-height: 1.1; }
+.contador .rot { font-size: 11px; color: var(--texto-suave); }
+.contador.ativo { background: var(--painel-2); outline: 2px solid var(--destaque); }
+.c-operacao { border-bottom-color: var(--verde); }
+.c-operacao .num { color: var(--verde); }
+.c-disponivel { border-bottom-color: var(--azul); }
+.c-disponivel .num { color: var(--azul); }
+.c-manutencao { border-bottom-color: var(--amarelo); }
+.c-manutencao .num { color: var(--amarelo); }
+.c-baixada { border-bottom-color: var(--vermelho); }
+.c-baixada .num { color: var(--vermelho); }
+.acoes { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+
+/* ---------- Botões e campos ---------- */
+.btn {
+  background: var(--painel-2);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-radius: 5px;
+  padding: 7px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.btn:hover { border-color: var(--destaque); background: #1c3a8a; }
+.btn-primario { background: #1d4ed8; border-color: var(--destaque); }
+.btn-perigo { background: #7b2a24; border-color: var(--vermelho); }
+.btn-mini { padding: 3px 8px; font-size: 12px; }
+.btn.ligado { background: #1d6b3d; border-color: var(--verde); }
+input, select, textarea {
+  width: 100%;
+  background: var(--bg);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-radius: 5px;
+  padding: 7px 9px;
+  font-size: 13px;
+  font-family: inherit;
+}
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--destaque); border-color: transparent; }
+label { display: block; font-size: 12px; color: var(--texto-suave); margin: 8px 0 3px; }
+
+/* ---------- Layout principal ---------- */
+#principal { flex: 1; display: flex; min-height: 0; }
+#colMapa { position: relative; flex: 0 0 65%; min-width: 0; }
+#mapa { position: absolute; inset: 0; background: #0f1b3a; }
+#colPainel {
+  flex: 0 0 35%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--painel);
+  border-left: 2px solid var(--borda);
+}
+.aviso-offline, .aviso-reposicionar {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+.aviso-offline { top: 10px; background: #5a4a07; border: 1px solid var(--amarelo); color: #ffe9a0; max-width: 80%; text-align: center; }
+.aviso-reposicionar { bottom: 18px; background: #0f4c81; border: 1px solid var(--azul); display: flex; gap: 10px; align-items: center; }
+
+/* ---------- Abas e listas ---------- */
+.abas { display: flex; border-bottom: 2px solid var(--borda); }
+.aba {
+  flex: 1;
+  padding: 10px 6px;
+  background: transparent;
+  color: var(--texto-suave);
+  border: none;
+  border-bottom: 3px solid transparent;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.aba.ativa { color: var(--texto); border-bottom-color: var(--destaque); background: var(--painel-2); }
+.painel-aba { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 10px; gap: 10px; }
+.filtros { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 6px; }
+#aba-historico .filtros { grid-template-columns: 1fr; }
+.lista { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
+.formulario { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--bg); border: 1px solid var(--borda); border-radius: 6px; }
+.grade-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.linha-botoes { display: flex; gap: 6px; }
+.vazio { color: var(--texto-suave); text-align: center; padding: 20px; }
+
+/* ---------- Cards de viatura ---------- */
+.card-vtr {
+  background: var(--bg);
+  border: 1px solid var(--borda);
+  border-left: 6px solid var(--prata);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.card-vtr.st-operacao { border-left-color: var(--verde); }
+.card-vtr.st-disponivel { border-left-color: var(--azul); }
+.card-vtr.st-manutencao { border-left-color: var(--amarelo); }
+.card-vtr.st-baixada { border-left-color: var(--vermelho); }
+.card-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.card-prefixo { font-size: 16px; font-weight: 700; }
+.card-meta { font-size: 12px; color: var(--texto-suave); margin-top: 2px; }
+.card-equipe { margin: 6px 0; font-size: 12px; }
+.card-equipe .chefe { color: var(--amarelo); font-weight: 700; }
+.card-acoes { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; align-items: center; }
+.card-acoes select { width: auto; padding: 4px 6px; font-size: 12px; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700; color: #08101f; background: var(--prata); }
+.badge.st-operacao { background: var(--verde); }
+.badge.st-disponivel { background: var(--azul); }
+.badge.st-manutencao { background: var(--amarelo); }
+.badge.st-baixada { background: var(--vermelho); color: #fff; }
+.motivo { color: #ffb4ab; font-size: 12px; margin-top: 3px; }
+.item-linha { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--bg); border: 1px solid var(--borda); border-radius: 6px; padding: 7px 10px; }
+.item-linha .sub { font-size: 12px; color: var(--texto-suave); }
+.hist-item { background: var(--bg); border: 1px solid var(--borda); border-radius: 6px; padding: 6px 10px; font-size: 12px; }
+.hist-item .data { color: var(--destaque); font-family: Consolas, monospace; }
+
+/* ---------- Marcadores do mapa ---------- */
+.vtr-pino { background: transparent; border: none; }
+.pino-corpo {
+  display: inline-block;
+  min-width: 54px;
+  padding: 3px 7px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #08101f;
+  background: var(--cor, #C5CEDB);
+  border: 2px solid #fff;
+  border-radius: 12px 12px 12px 2px;
+  box-shadow: 0 2px 6px rgba(0,0,0,.6);
+  white-space: nowrap;
+  transform: translate(-6px, -100%);
+}
+.pino-corpo.sem-gps { border-style: dashed; }
+.cartao-tatico { min-width: 250px; color: #14213d; font-size: 13px; }
+.cartao-tatico h3 { margin: 0 0 6px; font-size: 16px; }
+.cartao-tatico table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+.cartao-tatico td, .cartao-tatico th { padding: 2px 4px; border-bottom: 1px solid #ccd; text-align: left; font-size: 12px; }
+.cartao-tatico .chefe { font-weight: 700; color: #a06b00; }
+.cartao-tatico button { margin-top: 8px; }
+
+/* ---------- Modal e aviso ---------- */
+.modal-fundo { position: fixed; inset: 0; z-index: 3000; background: rgba(5, 9, 22, .78); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.modal-caixa { width: min(720px, 100%); max-height: 92vh; display: flex; flex-direction: column; background: var(--painel); border: 1px solid var(--prata); border-radius: 8px; }
+.modal-topo { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--borda); }
+.modal-topo h2 { margin: 0; font-size: 17px; }
+.modal-corpo { padding: 12px 14px; overflow-y: auto; }
+.modal-rodape { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--borda); }
+.relatorio-texto { width: 100%; min-height: 380px; font-family: Consolas, monospace; font-size: 12px; white-space: pre; }
+.linha-composicao { display: grid; grid-template-columns: 1fr 1.4fr 1fr auto auto; gap: 6px; align-items: center; margin-bottom: 6px; }
+.toast { position: fixed; bottom: 22px; right: 22px; z-index: 4000; max-width: 420px; padding: 10px 16px; border-radius: 6px; background: #1d6b3d; border: 1px solid var(--verde); font-weight: 600; }
+.toast.erro { background: #7b2a24; border-color: var(--vermelho); }
+
+/* ---------- Barras de rolagem ---------- */
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--borda); border-radius: 5px; }
+
+@media print {
+  body * { visibility: hidden; }
+  #areaImpressao, #areaImpressao * { visibility: visible; }
+  #areaImpressao { position: absolute; left: 0; top: 0; color: #000; background: #fff; }
+}
+
+/* ---------- Identidade GCM Valparaíso de Goiás ---------- */
+#barraTopo { border-bottom: 3px solid #fff; background: linear-gradient(180deg, #102560 0%, var(--painel) 100%); }
+.marca-logo { height: 58px; width: auto; filter: drop-shadow(0 1px 3px rgba(0,0,0,.6)); }
+.marca-org { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; color: #fff; text-transform: uppercase; }
+#colPainel { border-left: 2px solid #fff; }
+.relato { margin: 6px 0; padding: 5px 8px; font-size: 12px; background: #0f2766; border-left: 3px solid #fff; border-radius: 4px; }
+.badge-sit { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 11px; font-weight: 700; background: #fff; color: #0C1B45; }
+.badge-sit.ok { background: var(--verde); }
+.cartao-tatico .relato { background: #e8eefc; color: #0C1B45; border-left-color: #0C1B45; }
+
+/* ---------- Ocorrências e painel por setor ---------- */
+.aba { font-size: 12.5px; padding: 10px 2px; }
+input[type=datetime-local] { color-scheme: dark; }
+.painel-setor { background: var(--bg); border: 1px solid var(--borda); border-left: 4px solid #fff; border-radius: 6px; padding: 8px 12px; margin: 10px 0; }
+.painel-setor h3 { margin: 0 0 4px; font-size: 15px; }
+.sub-titulo { margin: 8px 0 3px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--texto-suave); }
+.barra-linha { display: grid; grid-template-columns: 200px 1fr 34px; gap: 8px; align-items: center; margin: 3px 0; font-size: 12px; }
+.barra-rot { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barra-trilho { height: 10px; background: #13296B; border-radius: 5px; overflow: hidden; }
+.barra-preench { height: 100%; background: linear-gradient(90deg, #4DA3FF, #ffffff); }
+.barra-num { text-align: right; font-weight: 700; }
+fieldset.foco { border: 1px solid var(--borda); border-radius: 6px; margin: 8px 0; padding: 4px 10px 8px; }
+fieldset.foco legend { padding: 0 6px; font-weight: 700; }
+.chip { display: inline-flex; align-items: center; gap: 4px; margin: 3px 10px 3px 0; font-size: 12px; color: var(--texto); }
+.chip input { width: auto; }
+
+/* ---------- Identificação do integrante (foto e ficha) ---------- */
+.avatar { border-radius: 50%; object-fit: cover; flex: none; border: 2px solid #fff; background: #13296B; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; }
+.avatar.p { width: 26px; height: 26px; font-size: 10px; margin-right: 6px; vertical-align: middle; }
+.avatar.m { width: 52px; height: 52px; font-size: 16px; }
+.avatar-grande { width: 150px; height: 150px; border-radius: 12px; object-fit: cover; border: 3px solid #fff; background: #13296B; display: flex; align-items: center; justify-content: center; font-size: 44px; font-weight: 800; color: #fff; flex: none; }
+.avatar-grande.foto-prev { width: 84px; height: 84px; font-size: 13px; border-radius: 10px; }
+.equipe-linha { display: flex; align-items: center; margin: 3px 0; }
+.equipe-linha.chefe { color: var(--amarelo); font-weight: 700; }
+.pessoa { justify-content: flex-start; gap: 10px; }
+.pessoa-info { flex: 1; min-width: 0; }
+.pessoa-acoes { display: flex; flex-direction: column; gap: 4px; }
+.sub.cargo { color: var(--amarelo); font-weight: 700; }
+.foto-linha { display: flex; align-items: center; gap: 12px; }
+.foto-botoes { display: flex; flex-direction: column; gap: 6px; }
+.foto-botoes label.btn { text-align: center; margin: 0; color: var(--texto); }
+.oculto-input { display: none; }
+.ficha { display: flex; gap: 16px; align-items: flex-start; }
+.ficha-dados h3 { margin: 0 0 8px; font-size: 18px; }
+.ficha-dados div { margin: 5px 0; }
+.cartao-tatico .avatar { color: #fff; border-color: #0C1B45; }
+
+/* ---------- Modos do mapa, expandir e checklist de condutas ---------- */
+.mapa-modos { position: absolute; top: 10px; left: 56px; z-index: 1000; display: flex; background: var(--painel); border: 2px solid #fff; border-radius: 8px; overflow: hidden; }
+.mapa-modos .modo { background: transparent; color: var(--texto); border: none; padding: 7px 12px; font-size: 12.5px; cursor: pointer; }
+.mapa-modos .modo.ativo { background: #fff; color: #0C1B45; font-weight: 700; }
+.mapa-expandir { position: absolute; top: 10px; right: 10px; z-index: 1000; font-weight: 700; border-color: #fff; }
+#principal.mapa-expandido #colPainel { display: none; }
+#principal.mapa-expandido #colMapa { flex: 1 1 100%; }
+.legenda-oc { position: absolute; left: 10px; bottom: 28px; z-index: 1000; max-width: 300px; padding: 8px 12px; font-size: 12px; background: rgba(12, 27, 69, .94); border: 1px solid #fff; border-radius: 8px; }
+.legenda-oc div { margin-top: 3px; }
+.legenda-oc .leg-sub { color: var(--texto-suave); font-size: 11px; }
+.leg-cor { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; border: 1px solid #fff; vertical-align: middle; }
+.oc-pino { background: transparent; border: none; }
+.oc-num { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; color: #08101f; font-weight: 800; font-size: 12px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,.6); }
+details.cat { border: 1px solid var(--borda); border-radius: 6px; margin: 6px 0; padding: 4px 10px; background: var(--bg); }
+details.cat summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+.chip.item { display: flex; margin: 4px 0; }
+.linha-botoes { flex-wrap: wrap; }
+.barra-linha { grid-template-columns: 250px 1fr 34px; }
+
+/* ---------- Modo noturno: mapa escuro ---------- */
+:root[data-tema="noturno"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.95) contrast(.9); }
+
+/* ---------- Modo claro (branco e azul GCM) ---------- */
+:root[data-tema="claro"] {
+  --bg: #EAF0FB;
+  --painel: #FFFFFF;
+  --painel-2: #DCE6F8;
+  --borda: #9DB4E3;
+  --prata: #0C1B45;
+  --texto: #0C1B45;
+  --texto-suave: #4A5E8C;
+  --verde: #1E9E50;
+  --azul: #1F6FD1;
+  --amarelo: #B58900;
+  --vermelho: #D63A2F;
+  --destaque: #0C1B45;
+}
+:root[data-tema="claro"] #mapa { background: #dfe7f7; }
+:root[data-tema="claro"] #barraTopo { background: linear-gradient(180deg, #ffffff 0%, #E3EBFA 100%); border-bottom-color: #0C1B45; }
+:root[data-tema="claro"] .marca-org { color: var(--texto); }
+:root[data-tema="claro"] #colPainel { border-left-color: #0C1B45; }
+:root[data-tema="claro"] .btn:hover { background: #C9D8F5; }
+:root[data-tema="claro"] .btn-primario, :root[data-tema="claro"] .btn-perigo, :root[data-tema="claro"] .btn.ligado { color: #fff; }
+:root[data-tema="claro"] .btn-primario:hover { background: #1a43b8; }
+:root[data-tema="claro"] .btn-perigo:hover { background: #a3342b; }
+:root[data-tema="claro"] .btn.ligado:hover { background: #17582f; }
+:root[data-tema="claro"] .aviso-reposicionar, :root[data-tema="claro"] .toast { color: #fff; }
+:root[data-tema="claro"] .motivo { color: #b3261e; }
+:root[data-tema="claro"] .relato { background: #E6EEFF; border-left-color: #0C1B45; }
+:root[data-tema="claro"] .badge-sit { background: #0C1B45; color: #fff; }
+:root[data-tema="claro"] .badge-sit.ok { background: var(--verde); color: #fff; }
+:root[data-tema="claro"] .card-equipe .chefe, :root[data-tema="claro"] .equipe-linha.chefe, :root[data-tema="claro"] .sub.cargo { color: #8a6100; }
+:root[data-tema="claro"] .barra-trilho { background: #D3DEF5; }
+:root[data-tema="claro"] .barra-preench { background: linear-gradient(90deg, #4DA3FF, #0C1B45); }
+:root[data-tema="claro"] .painel-setor { border-left-color: #0C1B45; }
+:root[data-tema="claro"] .legenda-oc { background: rgba(255, 255, 255, .96); border-color: #0C1B45; color: var(--texto); }
+:root[data-tema="claro"] .mapa-modos, :root[data-tema="claro"] .mapa-expandir { border-color: #0C1B45; }
+:root[data-tema="claro"] .mapa-modos .modo.ativo { background: #0C1B45; color: #fff; }
+:root[data-tema="claro"] .modal-fundo { background: rgba(12, 27, 69, .45); }
+:root[data-tema="claro"] input[type=datetime-local] { color-scheme: light; }
+:root[data-tema="claro"] .avatar, :root[data-tema="claro"] .avatar-grande { border-color: #0C1B45; }
+
+
+/* ==========================================================================
+   VERSÃO 02: NUVEM, LOGIN, MODO SOMENTE LEITURA E RESPONSIVO CELULAR (PWA)
+   ========================================================================== */
+.marca-status-linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.marca-sub.perfil-operador { color: var(--azul); font-weight: 600; }
+.marca-sub.perfil-leitura { color: var(--amarelo); font-weight: 700; }
+.btn-sair { border-color: var(--borda); }
+
+/* ---------- Tela de Login ---------- */
+.login-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  background: radial-gradient(circle at top, #13296B 0%, #060F2B 75%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+.login-caixa {
+  width: min(390px, 100%);
+  background: var(--painel);
+  border: 2px solid #fff;
+  border-radius: 12px;
+  padding: 22px 20px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, .65);
+  color: var(--texto);
+}
+.login-logo {
+  display: block;
+  height: 82px;
+  width: auto;
+  margin: 0 auto 8px;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,.5));
+}
+.login-caixa h1 {
+  margin: 0;
+  text-align: center;
+  font-size: 20px;
+  letter-spacing: .5px;
+}
+.login-sub {
+  text-align: center;
+  font-size: 12px;
+  color: var(--texto-suave);
+  margin: 4px 0 14px;
+}
+.login-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 6px;
+  cursor: pointer;
+}
+.login-check input { width: auto; }
+.login-entrar {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 14px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* ---------- Modo Visualizador (Somente Leitura) ---------- */
+body.modo-leitura #btnGps,
+body.modo-leitura #btnSimular,
+body.modo-leitura #btnConfig,
+body.modo-leitura #btnNovaOc,
+body.modo-leitura #btnFocoOc,
+body.modo-leitura #btnCatalogoOc,
+body.modo-leitura #aba-efetivo .formulario,
+body.modo-leitura #aba-frota .formulario,
+body.modo-leitura [data-acao="status"],
+body.modo-leitura [data-acao="editar"],
+body.modo-leitura [data-acao="ocorrencia"],
+body.modo-leitura [data-acao="relato"],
+body.modo-leitura [data-acao="reposicionar"],
+body.modo-leitura [data-acao="editar-efetivo"],
+body.modo-leitura [data-acao="excluir-efetivo"],
+body.modo-leitura [data-acao="editar-frota"],
+body.modo-leitura [data-acao="excluir-frota"],
+body.modo-leitura [data-acao="editar-oc"],
+body.modo-leitura [data-acao="excluir-oc"] {
+  display: none !important;
+}
+
+/* ---------- Barra inferior mobile (oculta no PC) ---------- */
+.barra-mobile { display: none; }
+
+/* ---------- Layout Responsivo: Celular e Tablet (até 960px) ---------- */
+@media (max-width: 960px) {
+  html, body {
+    height: 100dvh;
+    overflow: hidden;
+  }
+  #barraTopo {
+    padding: 6px 10px;
+    gap: 6px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .marca { gap: 8px; }
+  .marca-logo { height: 40px; }
+  .marca-titulo { font-size: 13.5px; line-height: 1.2; }
+  .marca-org { font-size: 10px; letter-spacing: .8px; }
+  .marca-sub { font-size: 11px; }
+  .relogio {
+    display: none;
+  }
+  .contadores {
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .contador {
+    min-width: 72px;
+    flex: 1 0 auto;
+    padding: 3px 6px;
+  }
+  .contador .num { font-size: 17px; }
+  .contador .rot { font-size: 10px; white-space: nowrap; }
+
+  #barraTopo .acoes {
+    display: none;
+    margin-left: 0;
+    padding-top: 6px;
+    border-top: 1px solid var(--borda);
+  }
+  #barraTopo.menu-aberto .acoes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  #barraTopo .acoes .btn {
+    padding: 9px 8px;
+    font-size: 12px;
+    text-align: center;
+  }
+
+  #principal {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+  }
+  #colMapa, #colPainel {
+    flex: 1 1 100% !important;
+    width: 100%;
+    height: 100%;
+    border-left: none !important;
+  }
+  body.mob-painel #colMapa { display: none !important; }
+  body.mob-mapa #colPainel { display: none !important; }
+
+  .mapa-expandir { display: none; }
+  .mapa-modos {
+    left: 50px;
+    right: 8px;
+    top: 8px;
+    justify-content: center;
+  }
+  .mapa-modos .modo {
+    flex: 1;
+    padding: 6px 4px;
+    font-size: 11px;
+  }
+  .legenda-oc {
+    bottom: 10px;
+    left: 8px;
+    right: 8px;
+    max-width: none;
+    font-size: 11px;
+  }
+
+  .abas {
+    overflow-x: auto;
+    flex: none;
+  }
+  .aba {
+    font-size: 12px;
+    padding: 10px 6px;
+    white-space: nowrap;
+  }
+  .painel-aba {
+    padding: 8px;
+    gap: 8px;
+  }
+  .filtros {
+    grid-template-columns: 1fr 1fr;
+  }
+  #buscaOperacao {
+    grid-column: 1 / -1;
+  }
+  .grade-2 {
+    grid-template-columns: 1fr;
+  }
+  .btn {
+    padding: 9px 11px;
+    font-size: 13px;
+  }
+  .btn-mini {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+  .card-acoes select {
+    padding: 6px 8px;
+    font-size: 12.5px;
+  }
+  .modal-fundo {
+    padding: 8px;
+  }
+  .modal-caixa {
+    max-height: 94dvh;
+  }
+  .ficha {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .linha-composicao {
+    grid-template-columns: 1fr 1fr;
+    padding: 6px;
+    border: 1px solid var(--borda);
+    border-radius: 6px;
+  }
+  .barra-linha {
+    grid-template-columns: 130px 1fr 28px;
+    gap: 6px;
+  }
+  .toast {
+    left: 10px;
+    right: 10px;
+    bottom: 64px;
+    max-width: none;
+    text-align: center;
+  }
+
+  .barra-mobile {
+    display: flex;
+    flex: none;
+    background: var(--painel);
+    border-top: 2px solid var(--borda);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .mob-btn {
+    flex: 1;
+    padding: 11px 6px;
+    background: transparent;
+    color: var(--texto-suave);
+    border: none;
+    border-top: 3px solid transparent;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mob-btn.ativo {
+    color: var(--texto);
+    background: var(--painel-2);
+    border-top-color: var(--destaque);
+  }
+}
+
+
+/* ---------- Contas individuais, abas de login e painel Usuários (v2.1) ---------- */
+body:not(.modo-admin) .btn-admin-so { display: none !important; }
+.btn-alerta-pend {
+  background: #9a6700 !important;
+  border-color: var(--amarelo) !important;
+  color: #fff !important;
+  font-weight: 700;
+}
+.login-caixa { max-height: 94dvh; overflow-y: auto; }
+.login-abas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.login-aba {
+  padding: 8px 6px;
+  background: var(--bg);
+  color: var(--texto-suave);
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.login-aba.ativa {
+  background: #1d4ed8;
+  color: #fff;
+  border-color: #fff;
+}
+.login-ok {
+  color: var(--verde);
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-top: 8px;
+  text-align: center;
+}
+.usr-secao {
+  background: var(--bg);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+.usr-secao h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.usr-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  background: var(--painel);
+  border: 1px solid var(--borda);
+  border-left: 4px solid var(--azul);
+  border-radius: 6px;
+}
+.usr-card.pendente { border-left-color: var(--amarelo); }
+.usr-card.bloqueado { border-left-color: var(--vermelho); opacity: .82; }
+.usr-info { flex: 1 1 180px; min-width: 0; }
+.usr-info .sub { font-size: 12px; color: var(--texto-suave); margin-top: 2px; }
+.usr-acoes { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.usr-sel-perfil { width: auto; padding: 4px 6px; font-size: 12px; }
+
+
+/* ==========================================================================
+   VERSÃO 03: MODO NOTURNO NO MAPA, AUTOCOMPLETE ESTILO UBER, CRIMES & PDF
+   ========================================================================== */
+.mapa-controles-dir {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1000;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.mapa-controles-dir .mapa-expandir,
+.mapa-controles-dir .mapa-tema {
+  position: static;
+  font-weight: 700;
+  border-color: #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,.45);
+}
+:root[data-tema="claro"] .mapa-controles-dir .mapa-tema,
+:root[data-tema="claro"] .mapa-controles-dir .mapa-expandir {
+  border-color: #0C1B45;
+}
+
+/* Autocomplete de Endereço (Estilo Uber) */
+.auto-wrap { position: relative; }
+.auto-input-linha { display: flex; gap: 6px; align-items: stretch; }
+.auto-input-linha input { flex: 1; }
+.auto-lista {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 2px);
+  z-index: 4500;
+  background: var(--painel);
+  border: 2px solid var(--destaque);
+  border-radius: 7px;
+  max-height: 230px;
+  overflow-y: auto;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .65);
+}
+.auto-item {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: var(--texto);
+  border: none;
+  border-bottom: 1px solid var(--borda);
+  padding: 8px 10px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.auto-item:last-child { border-bottom: none; }
+.auto-item:hover { background: var(--painel-2); }
+.auto-item.carregando, .auto-item.vazio-auto { cursor: default; color: var(--texto-suave); font-size: 12px; }
+.auto-prin { font-size: 13px; font-weight: 600; }
+.auto-sub { font-size: 11px; color: var(--texto-suave); margin-top: 2px; }
+.auto-ok { color: var(--verde); font-weight: 700; }
+.auto-status { margin-top: 4px; }
+
+/* Checklist de crimes com busca e chips selecionados */
+.sel-crimes-box {
+  margin: 6px 0;
+  padding: 6px 8px;
+  background: var(--bg);
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  font-size: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.sel-chip {
+  background: #1d4ed8;
+  color: #fff;
+  padding: 2px 7px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.checklist-wrap {
+  max-height: 240px;
+  overflow-y: auto;
+  padding-right: 4px;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  padding: 4px 6px;
+  background: var(--bg);
+}
+
+/* Destaque visual quando viatura está Aguardando Apoio */
+.card-vtr.alerta-apoio {
+  border-color: var(--vermelho);
+  box-shadow: 0 0 0 2px rgba(231, 76, 60, .45);
+}
+
+/* Modal Resumo do Turno Oficial */
+.res-filtros {
+  background: var(--bg);
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+}
+.res-abas {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.res-previa-doc {
+  background: #ffffff;
+  color: #111111;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 6px;
+}
+.modal-caixa { width: min(860px, 100%); }
+
+/* Mobile: manter o botão Modo Noturno visível dentro do mapa sem sobrepor os modos */
+@media (max-width: 960px) {
+  .mapa-controles-dir {
+    top: 50px;
+    right: 8px;
+  }
+  .mapa-controles-dir .mapa-tema {
+    padding: 6px 10px;
+    font-size: 11.5px;
+  }
+  body.modo-leitura [data-acao="endereco-vtr"] { display: none !important; }
+}
+body.modo-leitura [data-acao="endereco-vtr"] { display: none !important; }
+
+
+/* ==========================================================================
+   BIBLIOTECA DE TURNOS ENCERRADOS (v4)
+   ========================================================================== */
+.res-nav-principal {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.res-nav-btn {
+  padding: 9px 10px;
+  background: var(--bg);
+  color: var(--texto-suave);
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.res-nav-btn.ativo {
+  background: #1d4ed8;
+  color: #fff;
+  border-color: #fff;
+}
+:root[data-tema="claro"] .res-nav-btn.ativo { border-color: #0C1B45; }
+.btn-encerrar {
+  background: #1d6b3d;
+  border-color: var(--verde);
+  color: #fff;
+  font-weight: 700;
+  margin-right: auto;
+}
+.btn-encerrar:hover { background: #17582f; }
+
+.bib-filtros {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr auto;
+  gap: 6px;
+  margin-bottom: 10px;
+  align-items: center;
+}
+.bib-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 470px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.bib-card {
+  background: var(--bg);
+  border: 1px solid var(--borda);
+  border-left: 5px solid var(--azul);
+  border-radius: 7px;
+  padding: 10px 12px;
+}
+.bib-card-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13.5px;
+}
+.bib-periodo { color: var(--destaque); font-weight: 600; }
+.bib-data-enc { font-size: 11px; color: var(--texto-suave); }
+.bib-card-meta { font-size: 12px; color: var(--texto-suave); margin: 4px 0; }
+.bib-badges { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
+.bib-obs {
+  font-size: 12px;
+  color: var(--texto);
+  background: var(--painel);
+  border-left: 3px solid var(--borda);
+  padding: 5px 8px;
+  border-radius: 4px;
+  margin: 6px 0;
+}
+.bib-det-meta {
+  background: var(--bg);
+  border: 1px solid var(--borda);
+  border-left: 4px solid var(--azul);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+@media (max-width: 960px) {
+  .bib-filtros { grid-template-columns: 1fr 1fr; }
+  #bibBusca { grid-column: 1 / -1; }
+  .btn-encerrar { margin-right: 0; width: 100%; }
+}
+
+
+/* ==========================================================================
+   SETORES TERRITORIAIS NO MAPA & CORES DAS OCORRENCIAS POR CRIME (v5)
+   ========================================================================== */
+.mapa-controles-dir .mapa-setores-btn {
+  position: static;
+  font-weight: 700;
+  border-color: #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,.45);
+}
+:root[data-tema="claro"] .mapa-controles-dir .mapa-setores-btn { border-color: #0C1B45; }
+
+.painel-setores-mapa {
+  position: absolute;
+  top: 52px;
+  right: 10px;
+  z-index: 1100;
+  width: min(350px, calc(100% - 20px));
+  max-height: calc(100% - 110px);
+  display: flex;
+  flex-direction: column;
+  background: var(--painel);
+  border: 2px solid #fff;
+  border-radius: 8px;
+  padding: 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .65);
+}
+:root[data-tema="claro"] .painel-setores-mapa { border-color: #0C1B45; }
+.psm-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--borda);
+  font-size: 13.5px;
+}
+.psm-atalhos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 8px 0;
+}
+.psm-lista {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 2px;
+}
+.psm-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg);
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+.psm-chk {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  cursor: pointer;
+  flex: 1;
+  min-width: 0;
+  color: var(--texto);
+}
+.psm-chk input[type="checkbox"] { width: auto; flex: none; }
+.psm-cor {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid #fff;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+  flex: none;
+}
+.psm-sw {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid #fff;
+  flex: none;
+}
+.psm-nome {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+.psm-nome b { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.psm-nome small { font-size: 10.5px; color: var(--texto-suave); }
+.psm-btns { display: flex; gap: 4px; flex: none; }
+.psm-rodape {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--borda);
+}
+body.modo-leitura .psm-edicao-so { display: none !important; }
+
+/* Rótulo central do território no mapa */
+.setor-rotulo-wrap { background: transparent; border: none; pointer-events: none; }
+.setor-rotulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 12px;
+  border: 2px solid #fff;
+  background: rgba(6, 15, 43, .84);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 2px 6px rgba(0,0,0,.55);
+}
+:root[data-tema="claro"] .setor-rotulo {
+  background: rgba(255, 255, 255, .92);
+  color: #0C1B45;
+}
+.setor-rotulo-cor {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+}
+
+/* Barra inferior de desenho de polígono de setor */
+.barra-desenho-setor {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: calc(100% - 20px);
+  font-size: 12.5px;
+}
+.bds-acoes { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* Bolinha de cor da categoria de crime na lista de ocorrências */
+.oc-cor-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+  border: 1px solid rgba(255,255,255,.7);
+  vertical-align: middle;
+}
+:root[data-tema="claro"] .oc-cor-dot { border-color: #0C1B45; }
+
+@media (max-width: 960px) {
+  .painel-setores-mapa {
+    top: 94px;
+    right: 8px;
+    left: 8px;
+    width: auto;
+    max-height: calc(100% - 140px);
+  }
+  .mapa-controles-dir .mapa-setores-btn {
+    padding: 6px 10px;
+    font-size: 11.5px;
+  }
+}
+
+
+/* ==========================================================================
+   AUDITORIA DE EXCLUSAO DE TURNOS & VINCULO DE FOTOS (v6)
+   ========================================================================== */
+.marca-perfil-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.res-nav-principal.tres-cols {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+.aud-card {
+  background: var(--bg);
+  border: 1px solid var(--borda);
+  border-left: 5px solid var(--vermelho);
+  border-radius: 7px;
+  padding: 10px 12px;
+}
+.aud-topo {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.aud-foto {
+  width: 68px;
+  height: 68px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 2px solid #fff;
+  background: #13296B;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+:root[data-tema="claro"] .aud-foto { border-color: #0C1B45; }
+.aud-autor-info {
+  flex: 1;
+  min-width: 0;
+}
+.aud-autor-nome {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+.aud-linha {
+  font-size: 12px;
+  color: var(--texto-suave);
+  margin: 2px 0;
+}
+.aud-linha b { color: var(--texto); }
+.aud-motivo {
+  font-size: 12px;
+  color: var(--amarelo);
+  margin-top: 4px;
+}
+.aud-turno-resumo {
+  margin: 8px 0 6px;
+  padding: 6px 8px;
+  background: var(--painel);
+  border-left: 3px solid var(--borda);
+  border-radius: 4px;
+  font-size: 12px;
+}
+.frota-equipe-mini {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 5px;
+}
+.frota-eq-chip {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  color: var(--texto-suave);
+  background: var(--painel);
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  padding: 2px 8px 2px 2px;
+}
+@media (max-width: 960px) {
+  .res-nav-principal.tres-cols { grid-template-columns: 1fr; }
+  .aud-topo { flex-direction: column; align-items: center; text-align: center; }
+}
+
+
+/* ==========================================================================
+   FOTO OBRIGATORIA NO CADASTRO, CAMERA AO VIVO E ZOOM DO ADMINISTRADOR (v7)
+   ========================================================================== */
+.cad-foto-area {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--bg);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 8px;
+  margin-top: 4px;
+}
+.cad-foto-box {
+  width: 84px;
+  height: 84px;
+  border-radius: 10px;
+  border: 2px dashed var(--borda);
+  background: var(--painel);
+  overflow: hidden;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.cad-foto-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.cad-foto-vazio {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--texto-suave);
+  text-align: center;
+  line-height: 1.25;
+  padding: 4px;
+}
+.cad-foto-acoes {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.cad-foto-acoes label.btn {
+  margin: 0;
+  text-align: center;
+  color: var(--texto);
+}
+.cad-foto-dica {
+  font-size: 11px;
+  color: var(--texto-suave);
+  margin: 4px 0 6px;
+}
+.cad-foto-dica.ok {
+  color: var(--verde);
+  font-weight: 600;
+}
+
+/* Fotos maiores e clicaveis no painel Usuarios do Administrador */
+.usr-foto-pend {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 2px solid var(--amarelo);
+  background: #13296B;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  cursor: pointer;
+}
+.usr-foto-cad {
+  width: 46px;
+  height: 46px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 2px solid #fff;
+  background: #13296B;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  cursor: pointer;
+}
+:root[data-tema="claro"] .usr-foto-cad { border-color: #0C1B45; }
+.aud-foto.clicavel { cursor: pointer; }
+
+/* Modal de Camera ao Vivo */
+.modal-camera-caixa {
+  width: min(460px, 100%);
+}
+.cam-video-wrap {
+  width: min(320px, 100%);
+  aspect-ratio: 1 / 1;
+  margin: 0 auto;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid var(--destaque);
+  background: #000;
+}
+#camVideo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+#camVideo.cam-espelhada {
+  transform: scaleX(-1);
+}
+
+/* Modal de Zoom da Foto */
+.modal-zoom-caixa {
+  width: min(420px, 100%);
+}
+.zoom-foto-img {
+  width: min(320px, 100%);
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 3px solid var(--destaque);
+  display: block;
+  margin: 0 auto;
+}
+
+
+/* ==========================================================================
+   SETORES: CHECKBOX CUMULATIVO NITIDO + EDITOR DE FORMA LIVRE (v8)
+   ========================================================================== */
+.painel-setores-mapa {
+  width: min(390px, calc(100% - 16px));
+}
+.psm-resumo {
+  font-size: 11.5px;
+  color: var(--texto-suave);
+  background: var(--bg);
+  border: 1px solid var(--borda);
+  border-radius: 5px;
+  padding: 5px 8px;
+  margin-top: 7px;
+  line-height: 1.3;
+}
+.psm-item {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  background: var(--bg);
+  border: 1px solid var(--borda);
+  border-radius: 7px;
+  padding: 8px 9px;
+}
+.psm-item.marcado {
+  background: var(--painel-2);
+}
+.psm-linha-1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.psm-linha-2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-left: 28px;
+}
+.psm-chk {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  cursor: pointer;
+  flex: 1;
+  min-width: 0;
+  color: var(--texto);
+}
+input.psm-checkbox[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  flex: none;
+}
+.psm-cor {
+  width: 26px;
+  height: 26px;
+  padding: 1px;
+  border: 1px solid #fff;
+  border-radius: 5px;
+  background: transparent;
+  cursor: pointer;
+  flex: none;
+}
+:root[data-tema="claro"] .psm-cor { border-color: #0C1B45; }
+.psm-so-este {
+  white-space: nowrap;
+  flex: none;
+  font-weight: 700;
+}
+
+/* Vertices numerados arrastaveis e alcas "+" no desenho/edicao livre */
+.vertice-pino-wrap, .vertice-mid-wrap {
+  background: transparent;
+  border: none;
+}
+.vertice-pino {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #FFFFFF;
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .75);
+  cursor: move;
+  text-shadow: 0 1px 2px rgba(0,0,0,.85);
+}
+.vertice-pino.primeiro {
+  border-width: 3px;
+  box-shadow: 0 0 0 2px #060F2B, 0 2px 8px rgba(0,0,0,.85);
+}
+.vertice-mid {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid #0C1B45;
+  background: rgba(255, 255, 255, .92);
+  color: #0C1B45;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0,0,0,.5);
+}
+.vertice-mid:hover {
+  background: #1d4ed8;
+  color: #FFFFFF;
+  border-color: #FFFFFF;
+}
+
+
+/* ==========================================================================
+   PLANTAO CCO: OPERADOR DE SERVICO DO DIA & LIVRO DE ASSUNCOES (v9)
+   ========================================================================== */
+.marca-sub.plantao-ativo {
+  color: var(--verde);
+  font-weight: 700;
+}
+.marca-sub.plantao-vazio {
+  color: var(--amarelo);
+  font-weight: 600;
+}
+.plt-card-atual {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: var(--bg);
+  border: 1px solid var(--verde);
+  border-left: 5px solid var(--verde);
+  border-radius: 7px;
+  padding: 10px 12px;
+}
+.plt-card-atual code, .aud-linha code {
+  background: var(--painel-2);
+  color: var(--destaque);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+@media (max-width: 960px) {
+  .plt-card-atual { flex-direction: column; align-items: center; text-align: center; }
+}
+
+
+/* ==========================================================================
+   VINCULO AUTOMATICO LOGIN -> EFETIVO & OPERADOR CCO EM SERVICO (v10)
+   ========================================================================== */
+.card-operador-cco {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg);
+  border: 1px solid var(--borda);
+  border-left: 5px solid var(--amarelo);
+  border-radius: 7px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+}
+.card-operador-cco.ativo {
+  border-color: var(--verde);
+  border-left-color: var(--verde);
+}
+.coc-info {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+.coc-info b {
+  display: block;
+  font-size: 13px;
+  margin-top: 2px;
+}
+.coc-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.coc-escala {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--destaque);
+}
+.item-linha.pessoa.efetivo-op-cco {
+  border-left: 5px solid var(--verde);
+  background: var(--painel-2);
+}
+.item-linha.pessoa.efetivo-voce {
+  border-left: 4px solid var(--azul);
+}
+.pessoa-titulo-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.sub.sit-cco-ativo {
+  color: var(--verde);
+  font-weight: 700;
+}
+
+
+/* ==========================================================================
+   ALERTAS DE ENCERRAMENTO DE PLANTAO (1H / 30MIN) & FOTOS INICIO/FIM (v11)
+   ========================================================================== */
+.alerta-plantao-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 9px 14px;
+  border-bottom: 2px solid #fff;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+}
+.alerta-plantao-banner.aviso60 {
+  background: #9a6700;
+  border-bottom-color: var(--amarelo);
+}
+.alerta-plantao-banner.aviso30 {
+  background: #b84400;
+  border-bottom-color: #ffae42;
+}
+.alerta-plantao-banner.vencido {
+  background: #9e1c1c;
+  border-bottom-color: #ff6b6b;
+}
+.apb-texto { flex: 1 1 280px; line-height: 1.3; }
+.apb-acoes { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.marca-sub.plantao-alerta {
+  color: #ff7b7b;
+  font-weight: 800;
+}
+.card-operador-cco.alerta-60 {
+  border-color: var(--amarelo);
+  border-left-color: var(--amarelo);
+}
+.card-operador-cco.alerta-30 {
+  border-color: #ff8c00;
+  border-left-color: #ff8c00;
+}
+.card-operador-cco.vencido {
+  border-color: var(--vermelho);
+  border-left-color: var(--vermelho);
+  box-shadow: 0 0 0 2px rgba(231, 76, 60, .4);
+}
+.coc-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: none;
+}
+.coc-tempo.aviso60 { color: var(--amarelo); font-weight: 700; }
+.coc-tempo.aviso30 { color: #ff9f43; font-weight: 700; }
+.coc-tempo.vencido { color: #ff6b6b; font-weight: 800; }
+:root[data-tema="claro"] .coc-tempo.aviso60 { color: #8a5a00; }
+:root[data-tema="claro"] .coc-tempo.aviso30 { color: #b84400; }
+:root[data-tema="claro"] .coc-tempo.vencido { color: #b31919; }
+
+/* Par de fotos Inicio x Fim lado a lado no Livro de Assuncoes */
+.plt-fotos-par {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+.plt-foto-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.plt-foto-slot span {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--texto-suave);
+  text-transform: uppercase;
+}
+.plt-foto-mini {
+  width: 52px;
+  height: 52px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 2px solid #fff;
+  background: #13296B;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+:root[data-tema="claro"] .plt-foto-mini { border-color: #0C1B45; }
+
+
+/* ==========================================================================
+   CORRECAO MOBILE PWA / ANDROID: BARRA INFERIOR FIXA + MENU NO TOPO (v12)
+   ========================================================================== */
+.btn-menu-topo-mobile,
+.btn-mobile-so {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  html {
+    height: 100%;
+    overflow: hidden;
+  }
+  body {
+    height: var(--app-h, 100%);
+    max-height: var(--app-h, 100%);
+    width: 100%;
+    max-width: 100vw;
+    overflow: hidden;
+    padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px));
+  }
+  #barraTopo {
+    flex: none;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    width: 100%;
+    max-width: 100vw;
+  }
+  .marca {
+    width: 100%;
+    min-width: 0;
+    align-items: flex-start;
+  }
+  .marca-logo {
+    flex: none;
+  }
+  .marca-texto {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+  .marca-sub {
+    white-space: normal;
+    word-break: break-word;
+    line-height: 1.25;
+  }
+  .marca-status-linha {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+  .btn-menu-topo-mobile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    padding: 7px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #1d4ed8;
+    border-color: #fff;
+    color: #fff;
+    align-self: flex-start;
+  }
+  :root[data-tema="claro"] .btn-menu-topo-mobile {
+    border-color: #0C1B45;
+  }
+  .btn-menu-topo-mobile.ativo {
+    background: #7b2a24;
+    border-color: var(--vermelho);
+  }
+  .btn-mobile-so {
+    display: inline-block;
+  }
+  #barraTopo.menu-aberto .acoes {
+    max-height: 52vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+  }
+  #principal {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+  #colPainel, #colMapa {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .lista {
+    padding-bottom: 56px;
+  }
+  .barra-mobile {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2500;
+    display: flex;
+    width: 100%;
+    min-height: 52px;
+    background: var(--painel);
+    border-top: 2px solid var(--destaque);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, .55);
+  }
+  .mob-btn {
+    min-height: 48px;
+    padding: 12px 6px;
+  }
+  .toast {
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+
+/* ==========================================================================
+   BOTAO SAIR DESTACADO, CONFIRMACAO DE SAIDA E PAUSAS DO OPERADOR CCO (v13)
+   ========================================================================== */
+.btn-sair {
+  background: #9e1c1c !important;
+  border-color: #ff6b6b !important;
+  color: #ffffff !important;
+  font-weight: 700;
+}
+.btn-sair:hover {
+  background: #b82525 !important;
+  border-color: #ffffff !important;
+}
+.btn-pausa {
+  background: #8a5a00;
+  border-color: var(--amarelo);
+  color: #ffffff;
+  font-weight: 700;
+}
+.btn-pausa:hover {
+  background: #a56c00;
+  border-color: #ffffff;
+}
+.card-operador-cco.em-pausa {
+  border-color: var(--amarelo);
+  border-left-color: var(--amarelo);
+}
+.coc-pausa-txt {
+  color: var(--amarelo) !important;
+  font-weight: 700;
+}
+:root[data-tema="claro"] .coc-pausa-txt {
+  color: #8a5a00 !important;
+}
+.aviso-saida-operador {
+  background: rgba(154, 103, 0, .2);
+  border: 1px solid var(--amarelo);
+  border-left: 5px solid var(--amarelo);
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin: 8px 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.aviso-saida-operador b {
+  color: var(--amarelo);
+}
+:root[data-tema="claro"] .aviso-saida-operador {
+  background: #fff7df;
+  color: #0C1B45;
+}
+:root[data-tema="claro"] .aviso-saida-operador b {
+  color: #8a5a00;
+}
+
+
+/* ==========================================================================
+   MANCHA CRIMINAL (MAPA DE CALOR / HEATMAP SPGEO — v14)
+   ========================================================================== */
+.mapa-controles-dir {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: calc(100% - 20px);
+}
+.mapa-controles-dir .mapa-mancha-btn {
+  position: static;
+  font-weight: 700;
+  border-color: #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,.45);
+}
+:root[data-tema="claro"] .mapa-controles-dir .mapa-mancha-btn {
+  border-color: #0C1B45;
+}
+.mapa-controles-dir .mapa-mancha-btn.ativo-mancha {
+  background: #b83219;
+  border-color: #ffae42;
+  color: #fff;
+}
+
+.painel-mancha-mapa {
+  position: absolute;
+  top: 52px;
+  right: 10px;
+  z-index: 1120;
+  width: min(410px, calc(100% - 16px));
+  max-height: calc(100% - 108px);
+  display: flex;
+  flex-direction: column;
+  background: var(--painel);
+  border: 2px solid #fff;
+  border-radius: 8px;
+  padding: 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .68);
+}
+:root[data-tema="claro"] .painel-mancha-mapa {
+  border-color: #0C1B45;
+}
+.pmm-topo-acoes {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.pmm-demo-aviso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 7px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(184, 50, 25, .22);
+  border: 1px solid #ff7675;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffd1d1;
+}
+:root[data-tema="claro"] .pmm-demo-aviso {
+  background: #fdecec;
+  color: #9e1c1c;
+}
+.pmm-corpo {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 8px;
+  padding-right: 2px;
+}
+.pmm-abas-modo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.pmm-bloco-filtro {
+  background: var(--bg);
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  padding: 7px 8px;
+}
+.pmm-bloco-filtro label {
+  margin-top: 0;
+}
+.pmm-crime-ativo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 5px 7px;
+  border-radius: 5px;
+  background: var(--painel-2);
+  border: 1px solid var(--amarelo);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.pmm-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  background: var(--bg);
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+}
+.pmm-checks .login-check {
+  margin: 0;
+  font-size: 11.5px;
+}
+.pmm-secao {
+  background: var(--bg);
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  padding: 7px 9px;
+}
+.pmm-secao-tit {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .3px;
+  color: var(--destaque);
+  margin-bottom: 5px;
+}
+:root[data-tema="claro"] .pmm-secao-tit {
+  color: #0C1B45;
+}
+.pmm-diag {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.pmm-top-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.pmm-top-item {
+  width: 100%;
+  text-align: left;
+  background: var(--painel);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-radius: 5px;
+  padding: 5px 7px;
+  cursor: pointer;
+}
+.pmm-top-item:hover,
+.pmm-top-item.ativo {
+  border-color: var(--amarelo);
+  background: var(--painel-2);
+}
+.pmm-top-cab {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  margin-bottom: 3px;
+}
+.pmm-top-nome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pmm-top-trilho {
+  height: 6px;
+  border-radius: 4px;
+  background: rgba(255,255,255,.12);
+  overflow: hidden;
+}
+:root[data-tema="claro"] .pmm-top-trilho {
+  background: rgba(12,27,69,.12);
+}
+.pmm-top-trilho span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+.pmm-demo-rodape {
+  display: flex;
+  justify-content: center;
+  padding-top: 2px;
+}
+
+/* Legenda flutuante de calor no mapa */
+.legenda-mancha {
+  position: absolute;
+  left: 10px;
+  bottom: 24px;
+  z-index: 1050;
+  width: min(320px, calc(100% - 20px));
+  background: rgba(12, 27, 69, .94);
+  color: #F4F7FF;
+  border: 2px solid #fff;
+  border-radius: 8px;
+  padding: 8px 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .55);
+  font-size: 11.5px;
+}
+:root[data-tema="claro"] .legenda-mancha {
+  background: rgba(255, 255, 255, .95);
+  color: #0C1B45;
+  border-color: #0C1B45;
+}
+.lm-tit {
+  font-weight: 800;
+  font-size: 11.5px;
+  line-height: 1.25;
+}
+.lm-sub {
+  font-size: 10.5px;
+  color: var(--texto-suave);
+  margin: 2px 0 6px;
+}
+.lm-barra {
+  height: 11px;
+  border-radius: 6px;
+  border: 1px solid rgba(255,255,255,.5);
+  background: linear-gradient(90deg, #16A34A 0%, #4ADE80 25%, #FACC15 55%, #F97316 80%, #DC2626 95%, #991B1B 100%);
+}
+:root[data-tema="claro"] .lm-barra {
+  border-color: rgba(12,27,69,.35);
+}
+.lm-escala {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 700;
+  margin-top: 3px;
+}
+.lm-info {
+  margin-top: 5px;
+  padding-top: 4px;
+  border-top: 1px solid var(--borda);
+  font-size: 11px;
+}
+
+@media (max-width: 960px) {
+  .mapa-controles-dir {
+    top: 48px;
+    right: 8px;
+    left: 8px;
+    gap: 5px;
+  }
+  .mapa-controles-dir .mapa-mancha-btn,
+  .mapa-controles-dir .mapa-setores-btn,
+  .mapa-controles-dir .mapa-tema {
+    padding: 6px 9px;
+    font-size: 11px;
+  }
+  .painel-mancha-mapa {
+    top: 86px;
+    right: 8px;
+    left: 8px;
+    width: auto;
+    max-height: calc(100% - 102px);
+  }
+  .legenda-mancha {
+    bottom: 10px;
+    left: 8px;
+    right: 8px;
+    width: auto;
+  }
+}
+
+.oc-num.oc-num-demo {
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+  border: 2px dashed #ffffff;
+  opacity: .92;
+}
+
+
+/* ==========================================================================
+   RELATORIO OFICIAL DA MANCHA CRIMINAL / PRINT DO MAPA (v16)
+   ========================================================================== */
+.pmm-acoes-relatorio {
+  display: flex;
+  margin-top: 2px;
+}
+.pmm-acoes-relatorio .btn {
+  width: 100%;
+  font-weight: 700;
+  text-align: center;
+}
+.oc-botoes-wrap {
+  flex-wrap: wrap;
+}
+
+
+/* ==========================================================================
+   LAYOUT LIMPO + BARRA LATERAL ESQUERDA (GAVETA DESLIZANTE) — v17
+   ========================================================================== */
+#barraTopo {
+  gap: 12px;
+  padding: 7px 12px;
+}
+.btn-gaveta-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--painel-2);
+  border: 1.5px solid #fff;
+  color: #fff;
+  flex: none;
+  align-self: center;
+}
+.btn-gaveta-toggle:hover,
+.btn-gaveta-toggle.ativo {
+  background: #1d4ed8;
+  border-color: #fff;
+}
+:root[data-tema="claro"] .btn-gaveta-toggle {
+  border-color: #0C1B45;
+  color: #0C1B45;
+  background: #ffffff;
+}
+:root[data-tema="claro"] .btn-gaveta-toggle:hover,
+:root[data-tema="claro"] .btn-gaveta-toggle.ativo {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+.icone-menu-linhas {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 15px;
+  height: 11px;
+  flex: none;
+}
+.icone-menu-linhas span {
+  display: block;
+  width: 100%;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+/* Apenas os 2 botoes principais em evidencia no topo */
+.acoes-destaque {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+.btn-destaque-plantao {
+  background: #1d4ed8;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  font-weight: 800;
+  padding: 9px 15px;
+  font-size: 13.5px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .35);
+}
+.btn-destaque-plantao:hover {
+  background: #2563eb;
+  border-color: #ffffff;
+}
+.btn-destaque-plantao.ligado {
+  background: #1b6e3c;
+  border-color: var(--verde);
+  color: #ffffff;
+}
+.btn-destaque-resumo {
+  background: var(--painel-2);
+  border: 2px solid #93c5fd;
+  color: #ffffff;
+  font-weight: 700;
+  padding: 9px 14px;
+  font-size: 13.5px;
+}
+.btn-destaque-resumo:hover {
+  background: #1c3a8a;
+  border-color: #ffffff;
+}
+:root[data-tema="claro"] .btn-destaque-plantao {
+  border-color: #0C1B45;
+}
+:root[data-tema="claro"] .btn-destaque-resumo {
+  background: #ffffff;
+  color: #0C1B45;
+  border-color: #0C1B45;
+}
+:root[data-tema="claro"] .btn-destaque-resumo:hover {
+  background: #e6edf8;
+}
+
+/* Aba vertical discreta na borda esquerda (PC) para abrir a guia lateral */
+.aba-guia-esquerda {
+  position: fixed;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 12px 7px;
+  background: var(--painel);
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  border-left: none;
+  border-radius: 0 10px 10px 0;
+  box-shadow: 3px 4px 16px rgba(0, 0, 0, .5);
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 11px;
+  letter-spacing: .8px;
+  text-transform: uppercase;
+  transition: background .18s ease, padding-left .18s ease;
+}
+.aba-guia-esquerda:hover,
+.aba-guia-esquerda.ativo {
+  background: #1d4ed8;
+  padding-left: 10px;
+}
+.aba-guia-txt {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+:root[data-tema="claro"] .aba-guia-esquerda {
+  background: #ffffff;
+  color: #0C1B45;
+  border-color: #0C1B45;
+}
+:root[data-tema="claro"] .aba-guia-esquerda:hover,
+:root[data-tema="claro"] .aba-guia-esquerda.ativo {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+/* Fundo escuro suave ao abrir a gaveta */
+.gaveta-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 2700;
+  background: rgba(4, 10, 28, .58);
+  backdrop-filter: blur(1.5px);
+}
+
+/* Gaveta Lateral Esquerda (ocupa apenas parte da tela, nao a tela inteira) */
+.gaveta-lateral {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 300px;
+  max-width: 84vw;
+  z-index: 2800;
+  display: flex;
+  flex-direction: column;
+  background: var(--painel);
+  border-right: 2px solid #ffffff;
+  box-shadow: 8px 0 32px rgba(0, 0, 0, .65);
+  transform: translateX(-105%);
+  transition: transform .22s ease;
+}
+.gaveta-lateral.aberta {
+  transform: translateX(0);
+}
+:root[data-tema="claro"] .gaveta-lateral {
+  border-right-color: #0C1B45;
+}
+
+.gaveta-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 12px 10px;
+  background: linear-gradient(180deg, #102560 0%, var(--painel) 100%);
+  border-bottom: 2px solid var(--borda);
+}
+:root[data-tema="claro"] .gaveta-topo {
+  background: linear-gradient(180deg, #ffffff 0%, #e6edf8 100%);
+}
+.gaveta-marca {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.gaveta-logo {
+  height: 36px;
+  width: auto;
+  flex: none;
+}
+.gaveta-tit {
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.gaveta-sub {
+  font-size: 10.5px;
+  color: var(--texto-suave);
+}
+
+.gaveta-usuario-box {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--borda);
+}
+.gaveta-usuario-box:empty {
+  display: none;
+}
+.gaveta-usr-info {
+  min-width: 0;
+  flex: 1;
+  line-height: 1.25;
+}
+.gaveta-usr-info b {
+  display: block;
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gaveta-usr-info .sub {
+  font-size: 11px;
+  color: var(--texto-suave);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gaveta-corpo {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 10px 10px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.gaveta-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.gaveta-grupo-tit {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .7px;
+  color: var(--texto-suave);
+  padding: 0 4px 2px;
+  border-bottom: 1px solid var(--borda);
+}
+.gaveta-item {
+  width: 100%;
+  text-align: left;
+  padding: 10px 11px;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-left: 4px solid var(--azul);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+}
+.gaveta-item:hover {
+  background: var(--painel-2);
+  border-color: var(--destaque);
+}
+.gaveta-item.destaque {
+  border-left-color: #1d4ed8;
+  background: rgba(29, 78, 216, .2);
+  font-weight: 700;
+}
+.gaveta-item.ligado {
+  background: #1b6e3c;
+  border-color: var(--verde);
+  border-left-color: var(--verde);
+  color: #ffffff;
+}
+.gaveta-item.btn-sair {
+  border-left-color: #ff6b6b !important;
+  text-align: center;
+  margin-top: 4px;
+}
+:root[data-tema="claro"] .gaveta-item.destaque {
+  background: #e8f0fe;
+}
+
+@media (max-width: 960px) {
+  .aba-guia-esquerda {
+    display: none;
+  }
+  .btn-gaveta-toggle {
+    padding: 7px 9px;
+    font-size: 12px;
+    align-self: flex-start;
+  }
+  .btn-gaveta-rotulo {
+    display: none;
+  }
+  .acoes-destaque {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-left: 0;
+    width: 100%;
+  }
+  .btn-destaque-plantao,
+  .btn-destaque-resumo {
+    padding: 8px 8px;
+    font-size: 12.5px;
+    text-align: center;
+  }
+  .gaveta-lateral {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+
+/* ==========================================================================
+   V10: CABECALHO REORGANIZADO + PLANTAO VERMELHO/VERDE + DIVISORIA ARRASTAVEL + EFETIVO CORRIGIDO
+   ========================================================================== */
+
+/* 1. Cabecalho em 2 linhas organizadas (Brasao na esquerda em cima; Frota + Horario compacto + Menu embaixo) */
+#barraTopo {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 7px 12px;
+}
+.topo-linha-1 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.topo-linha-2 {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 5px;
+  border-top: 1px solid rgba(255, 255, 255, .14);
+}
+:root[data-tema="claro"] .topo-linha-2 {
+  border-top-color: rgba(12, 27, 69, .16);
+}
+
+/* Horario compacto ao lado dos contadores da frota */
+#barraTopo .relogio {
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 6px 10px;
+  line-height: 1.2;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  letter-spacing: .3px;
+}
+#barraTopo .contador {
+  min-width: 82px;
+  padding: 3px 8px;
+}
+#barraTopo .contador .num {
+  font-size: 18px;
+}
+#barraTopo .btn-gaveta-toggle {
+  padding: 7px 12px;
+  font-size: 13px;
+  align-self: stretch;
+}
+
+/* 2. Botao ASSUMIR PLANTAO: VERMELHO quando livre -> VERDE quando assumido */
+.btn-destaque-plantao,
+.btn-assumir-vermelho {
+  background: #b91c1c !important;
+  border: 2px solid #fca5a5 !important;
+  color: #ffffff !important;
+  font-weight: 800;
+  box-shadow: 0 2px 10px rgba(185, 28, 28, .4);
+}
+.btn-destaque-plantao:hover,
+.btn-assumir-vermelho:hover {
+  background: #dc2626 !important;
+  border-color: #ffffff !important;
+}
+.btn-destaque-plantao.ligado {
+  background: #15803d !important;
+  border: 2px solid var(--verde) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 10px rgba(21, 128, 61, .4);
+}
+.btn-destaque-plantao.ligado:hover {
+  background: #16a34a !important;
+  border-color: #ffffff !important;
+}
+.gaveta-item.destaque {
+  background: rgba(185, 28, 28, .26);
+  border-color: #ef4444;
+  border-left-color: #ef4444;
+  color: #ffffff;
+}
+:root[data-tema="claro"] .gaveta-item.destaque {
+  background: #fee2e2;
+  color: #991b1b;
+  border-color: #dc2626;
+  border-left-color: #dc2626;
+}
+.gaveta-item.destaque.ligado {
+  background: #15803d;
+  border-color: var(--verde);
+  border-left-color: var(--verde);
+  color: #ffffff;
+}
+
+/* 3. Divisoria vertical arrastavel + alca clicavel ao lado de Operacao */
+#principal {
+  --painel-pct: 35%;
+}
+#colMapa {
+  flex: 1 1 auto;
+  min-width: 24%;
+}
+#colPainel {
+  flex: 0 0 var(--painel-pct);
+  width: var(--painel-pct);
+  min-width: 270px;
+  border-left: none;
+}
+#principal.mapa-expandido #divisorPainel {
+  display: none;
+}
+
+.divisor-painel {
+  position: relative;
+  flex: 0 0 10px;
+  width: 10px;
+  background: var(--painel);
+  border-left: 1px solid var(--borda);
+  border-right: 2px solid #ffffff;
+  cursor: col-resize;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  touch-action: none;
+  z-index: 1080;
+  transition: background .15s ease;
+}
+:root[data-tema="claro"] .divisor-painel {
+  border-right-color: #0C1B45;
+}
+.divisor-painel:hover,
+.divisor-painel.ativo {
+  background: #1d4ed8;
+}
+.divisor-alca {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+}
+.divisor-alca span {
+  display: block;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .85);
+}
+:root[data-tema="claro"] .divisor-alca span {
+  background: #0C1B45;
+}
+.divisor-painel:hover .divisor-alca span,
+.divisor-painel.ativo .divisor-alca span {
+  background: #ffffff;
+}
+
+/* Botao/aba encostado no cantinho ao lado de Operacao para recolher o painel */
+.divisor-btn-recolher {
+  position: absolute;
+  top: 6px;
+  left: -16px;
+  width: 22px;
+  height: 36px;
+  padding: 0;
+  background: var(--painel);
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  border-right: none;
+  border-radius: 7px 0 0 7px;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: -3px 2px 10px rgba(0, 0, 0, .45);
+}
+.divisor-btn-recolher:hover {
+  background: #1d4ed8;
+}
+:root[data-tema="claro"] .divisor-btn-recolher {
+  background: #ffffff;
+  color: #0C1B45;
+  border-color: #0C1B45;
+}
+:root[data-tema="claro"] .divisor-btn-recolher:hover {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+/* Alca na borda direita do mapa para reabrir o painel quando estiver recolhido */
+.aba-reabrir-painel {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1150;
+  width: 26px;
+  height: 54px;
+  padding: 0;
+  background: var(--painel);
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  border-right: none;
+  border-radius: 9px 0 0 9px;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: -3px 3px 14px rgba(0, 0, 0, .55);
+}
+.aba-reabrir-painel:hover {
+  background: #1d4ed8;
+}
+:root[data-tema="claro"] .aba-reabrir-painel {
+  background: #ffffff;
+  color: #0C1B45;
+  border-color: #0C1B45;
+}
+:root[data-tema="claro"] .aba-reabrir-painel:hover {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+body.arrastando-divisor,
+body.arrastando-divisor * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+/* 4. Correcao definitiva do scroll e tamanho medio em Efetivo e Frota */
+.painel-aba.aba-rolavel {
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  display: block;
+  padding: 8px 10px 24px;
+}
+.painel-aba.aba-rolavel > * {
+  margin-bottom: 8px;
+}
+.painel-aba.aba-rolavel .lista {
+  flex: none !important;
+  overflow: visible !important;
+  padding-right: 0;
+  padding-bottom: 32px;
+}
+
+.form-efetivo-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.form-efetivo-tit {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--texto-suave);
+  text-transform: uppercase;
+  letter-spacing: .4px;
+}
+.form-efetivo-medio {
+  gap: 6px;
+  padding: 7px 8px;
+}
+.form-efetivo-medio input[type="text"],
+.form-efetivo-medio select {
+  padding: 5px 8px;
+  font-size: 12.5px;
+  height: 31px;
+}
+.foto-linha-media {
+  gap: 8px;
+  align-items: center;
+}
+.foto-linha-media .avatar-grande,
+.foto-linha-media .foto-prev {
+  width: 42px;
+  height: 42px;
+  font-size: 14px;
+}
+.foto-linha-media .foto-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  flex-direction: row;
+  gap: 5px;
+}
+.foto-linha-media .foto-botoes .btn {
+  padding: 4px 8px;
+  font-size: 11.5px;
+}
+#aba-efetivo #buscaEfetivo {
+  padding: 6px 9px;
+  font-size: 12.5px;
+}
+
+@media (max-width: 960px) {
+  .divisor-painel,
+  .aba-reabrir-painel {
+    display: none !important;
+  }
+  #colPainel {
+    width: 100% !important;
+    min-width: 0;
+  }
+  .topo-linha-1 {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .topo-linha-2 {
+    flex-wrap: nowrap;
+    gap: 5px;
+    padding-top: 4px;
+  }
+  #barraTopo .contadores {
+    flex: 1;
+    min-width: 0;
+  }
+  #barraTopo .relogio {
+    display: none;
+  }
+  #barraTopo .btn-gaveta-toggle {
+    flex: none;
+    padding: 6px 9px;
+  }
+  .btn-gaveta-rotulo {
+    display: inline;
+    font-size: 11.5px;
+  }
+  .painel-aba.aba-rolavel .lista {
+    padding-bottom: 72px;
+  }
+}
+
+
+/* ==========================================================================
+   V11: BRASAO CLICAVEL + SETA NO MEIO DA DIVISORIA + EFETIVO FLUTUANTE & FOTO GRANDE
+   ========================================================================== */
+
+/* 1. Brasao da Guarda clicavel com menu rapido (Menu CCO / Atualizar app / Sair) */
+.logo-gcm-wrap {
+  position: relative;
+  flex: none;
+}
+.btn-logo-gcm {
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  padding: 2px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform .15s ease, border-color .15s ease, background .15s ease;
+}
+.btn-logo-gcm:hover,
+.btn-logo-gcm.ativo {
+  border-color: rgba(255, 255, 255, .75);
+  background: rgba(255, 255, 255, .1);
+  transform: scale(1.03);
+}
+:root[data-tema="claro"] .btn-logo-gcm:hover,
+:root[data-tema="claro"] .btn-logo-gcm.ativo {
+  border-color: #0C1B45;
+  background: rgba(12, 27, 69, .08);
+}
+
+.menu-logo-gcm {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 2900;
+  min-width: 195px;
+  background: var(--painel);
+  border: 2px solid #ffffff;
+  border-radius: 8px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .65);
+}
+:root[data-tema="claro"] .menu-logo-gcm {
+  border-color: #0C1B45;
+}
+.mlg-cab {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  color: var(--texto-suave);
+  padding: 3px 6px 5px;
+  border-bottom: 1px solid var(--borda);
+}
+.mlg-item {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mlg-item:hover {
+  background: var(--painel-2);
+  border-color: var(--destaque);
+}
+.mlg-item.mlg-sair {
+  background: #9e1c1c;
+  border-color: #ff6b6b;
+  color: #ffffff;
+}
+.mlg-item.mlg-sair:hover {
+  background: #b82525;
+  border-color: #ffffff;
+}
+
+/* 2. Seta de recolher posicionada no MEIO da divisoria (junto aos 3 pontinhos, longe de Expandir mapa) */
+.divisor-btn-recolher {
+  top: 50% !important;
+  left: -20px !important;
+  transform: translateY(-50%) !important;
+  width: 22px;
+  height: 46px;
+  border-radius: 8px 0 0 8px;
+}
+.divisor-alca {
+  transform: translateY(38px);
+}
+
+/* 3. Aba Efetivo limpa (lista direta + botao flutuante "+ Cadastrar integrante") */
+.painel-aba.aba-efetivo-limpa {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 8px 10px 10px;
+  gap: 8px;
+}
+.painel-aba.aba-efetivo-limpa #listaEfetivo {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 72px;
+}
+.btn-flutuante-efetivo {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 30;
+  padding: 11px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  background: #1d4ed8;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .55);
+  cursor: pointer;
+}
+.btn-flutuante-efetivo:hover {
+  background: #2563eb;
+  transform: translateY(-1px);
+}
+:root[data-tema="claro"] .btn-flutuante-efetivo {
+  border-color: #0C1B45;
+}
+body.modo-leitura .btn-flutuante-efetivo {
+  display: none !important;
+}
+
+/* 4. Modal dedicado de Cadastro/Edicao de Integrante com FOTO GRANDE */
+.ef-modal-foto-bloco {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.ef-modal-foto-box {
+  width: 120px;
+  height: 120px;
+  flex: none;
+  border-radius: 12px;
+  border: 2px solid #ffffff;
+  background: var(--painel-2);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, .35);
+}
+:root[data-tema="claro"] .ef-modal-foto-box {
+  border-color: #0C1B45;
+}
+.ef-modal-foto-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.ef-modal-foto-vazio {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--texto-suave);
+  text-align: center;
+  line-height: 1.3;
+  padding: 8px;
+}
+.ef-modal-foto-acoes {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.ef-modal-foto-tit {
+  font-size: 13.5px;
+  font-weight: 800;
+  margin-bottom: 3px;
+}
+
+@media (max-width: 960px) {
+  .btn-flutuante-efetivo {
+    right: 12px;
+    bottom: 14px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+  }
+  .ef-modal-foto-bloco {
+    justify-content: center;
+    text-align: center;
+  }
+  .ef-modal-foto-acoes .linha-botoes {
+    justify-content: center;
+  }
+}
+
+
+/* ==========================================================================
+   V12: BOTAO "+ CADASTRAR INTEGRANTE" NO TOPO DO EFETIVO (LONGE DA NETLIFY)
+   ========================================================================== */
+.ef-topo-acoes {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: none;
+}
+.btn-novo-efetivo-topo {
+  width: 100%;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+  background: #1d4ed8;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  border-radius: 6px;
+}
+.btn-novo-efetivo-topo:hover {
+  background: #2563eb;
+}
+:root[data-tema="claro"] .btn-novo-efetivo-topo {
+  border-color: #0C1B45;
+}
+body.modo-leitura .btn-novo-efetivo-topo {
+  display: none !important;
+}
+.painel-aba.aba-efetivo-limpa #listaEfetivo {
+  padding-bottom: 56px;
+}
+
+
+/* ==========================================================================
+   V13: BACKUP DE SEGURANCA DA INFORMACAO (EXCLUSIVO ADMIN) + ALERTA ATRASO
+   ========================================================================== */
+.alerta-backup-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 14px;
+  border-bottom: 2px solid #ffffff;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #ffffff;
+}
+.alerta-backup-banner.pendente {
+  background: #7c4d00;
+  border-bottom-color: var(--amarelo);
+}
+.alerta-backup-banner.critico {
+  background: #8f1a1a;
+  border-bottom-color: #ff6b6b;
+}
+.btn-alerta-backup-crit {
+  background: #9e1c1c !important;
+  border-color: #ff6b6b !important;
+  border-left-color: #ff6b6b !important;
+  color: #ffffff !important;
+  font-weight: 800;
+}
+.bkp-hist-lista {
+  max-height: 160px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+
+/* ==========================================================================
+   V15: BLINDAGEM ADMIN MESTRE (SOMENTE LOGIN RAIZ 'admin')
+   ========================================================================== */
+body:not(.modo-admin-mestre) .btn-mestre-so {
+  display: none !important;
+}
+.st-mestre {
+  background: #1d4ed8;
+  color: #ffffff;
+  border: 1px solid #93c5fd;
+}
+.marca-sub.perfil-mestre {
+  color: #93c5fd;
+  font-weight: 800;
+}
+:root[data-tema="claro"] .marca-sub.perfil-mestre {
+  color: #1d4ed8;
+}
+
+
+/* ==========================================================================
+   V17: GPS AO VIVO OPCIONAL MULTI-DISPOSITIVO (CELULAR, TABLET, APK, WEB, .EXE)
+   ========================================================================== */
+.alerta-gps-ativo-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 14px;
+  background: #0d5c33;
+  border-bottom: 2px solid #4ade80;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #ffffff;
+}
+.gps-vivo-box {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 5px 0;
+  padding: 5px 8px;
+  border-radius: 5px;
+  font-size: 11px;
+  line-height: 1.3;
+}
+.gps-vivo-box.ativo {
+  background: rgba(22, 163, 74, 0.18);
+  border: 1px solid #22c55e;
+  color: #86efac;
+}
+:root[data-tema="claro"] .gps-vivo-box.ativo {
+  background: #e6f7ed;
+  border-color: #15803d;
+  color: #14532d;
+}
+.gps-vivo-box.alerta {
+  background: rgba(217, 119, 6, 0.2);
+  border: 1px solid #f59e0b;
+  color: #fde68a;
+}
+:root[data-tema="claro"] .gps-vivo-box.alerta {
+  background: #fff7df;
+  border-color: #b45309;
+  color: #78350f;
+}
+.gps-vivo-box.inativo {
+  background: rgba(148, 163, 184, 0.12);
+  border: 1px dashed var(--borda);
+  color: var(--texto-suave);
+}
+.gps-vivo-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.35);
+  flex: none;
+}
+.btn-gps-assumir {
+  background: #0f766e !important;
+  border-color: #2dd4bf !important;
+  color: #ffffff !important;
+  font-weight: 800;
+}
+.btn-gps-assumir:hover {
+  background: #115e59 !important;
+}
+.btn-gps-ligado {
+  background: #15803d !important;
+  border-color: #86efac !important;
+  color: #ffffff !important;
+  font-weight: 800;
+}
+.card-vtr.gps-transmitindo-card {
+  box-shadow: 0 0 0 2px #22c55e;
+}
+
+
+/* ==========================================================================
+   V18: AVISO DISCRETO DE PERIMETRO VALPARAISO (EXCLUSIVO COMANDO / CCO)
+   ========================================================================== */
+.alerta-perimetro-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 14px;
+  background: #7c4d00;
+  border-bottom: 2px solid var(--amarelo);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+
+/* ==========================================================================
+   V19: PERFIL INICIAL FIXO (VISUALIZADOR) NO CADASTRO
+   ========================================================================== */
+.cad-perfil-fixo-box {
+  margin: 8px 0 4px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--borda);
+  background: rgba(59, 130, 246, 0.12);
+  font-size: 12px;
+  line-height: 1.38;
+  color: var(--texto);
+}
+.cad-perfil-fixo-box small {
+  color: var(--texto-suave);
+  display: block;
+  margin-top: 2px;
+}

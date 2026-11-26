@@ -1,0 +1,43 @@
+{
+  "id": "/?source=pwa",
+  "name": "CCO Viaturas - GCM Valparaíso de Goiás",
+  "short_name": "CCO GCM",
+  "description": "Centro de Controle Operacional, GPS Ao Vivo Opcional e Monitoramento de Viaturas - GCM Valparaíso de Goiás",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#060F2B",
+  "theme_color": "#0C1B45",
+  "categories": [
+    "government",
+    "navigation",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
