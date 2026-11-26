@@ -2139,6 +2139,62 @@
     return 'a_' + encodeURIComponent(String(id || '').trim()).replace(/\./g, '%2E');
   }
 
+  // Firestore proibe arrays aninhados ([[lat, lon], ...]). Converte poligonos de setores
+  // para [{ lat, lon }, ...] ao salvar na nuvem e restaura [[lat, lon], ...] ao ler.
+  function codificarConfigParaNuvem(cfg) {
+    const copia = cfg ? JSON.parse(JSON.stringify(cfg)) : {};
+    if (copia.areasSetores && typeof copia.areasSetores === 'object') {
+      const limpo = {};
+      Object.keys(copia.areasSetores).forEach((nome) => {
+        const pts = copia.areasSetores[nome];
+        if (!Array.isArray(pts)) return;
+        const conv = pts
+          .map((p) => {
+            if (Array.isArray(p) && p.length >= 2) {
+              const la = Number(p[0]), lo = Number(p[1]);
+              return (isFinite(la) && isFinite(lo)) ? { lat: la, lon: lo } : null;
+            }
+            if (p && typeof p === 'object') {
+              const la = Number(p.lat), lo = Number(p.lon != null ? p.lon : p.lng);
+              return (isFinite(la) && isFinite(lo)) ? { lat: la, lon: lo } : null;
+            }
+            return null;
+          })
+          .filter(Boolean);
+        if (conv.length >= 3) limpo[nome] = conv;
+      });
+      copia.areasSetores = limpo;
+    }
+    return copia;
+  }
+
+  function decodificarConfigDaNuvem(cfg) {
+    const copia = cfg ? JSON.parse(JSON.stringify(cfg)) : {};
+    if (copia.areasSetores && typeof copia.areasSetores === 'object') {
+      const convMap = {};
+      Object.keys(copia.areasSetores).forEach((nome) => {
+        const pts = copia.areasSetores[nome];
+        if (!Array.isArray(pts)) return;
+        const conv = pts
+          .map((p) => {
+            if (Array.isArray(p) && p.length >= 2) {
+              const la = Number(p[0]), lo = Number(p[1]);
+              return (isFinite(la) && isFinite(lo)) ? [la, lo] : null;
+            }
+            if (p && typeof p === 'object') {
+              const la = Number(p.lat), lo = Number(p.lon != null ? p.lon : p.lng);
+              return (isFinite(la) && isFinite(lo)) ? [la, lo] : null;
+            }
+            return null;
+          })
+          .filter(Boolean);
+        if (conv.length >= 3) convMap[nome] = conv;
+      });
+      copia.areasSetores = convMap;
+    }
+    return copia;
+  }
+
   function prepararPartes(dados) {
     const efetivoSemFoto = (Array.isArray(dados.efetivo) ? dados.efetivo : []).map((e) => {
       const copia = Object.assign({}, e);
@@ -2158,7 +2214,7 @@
       if (a && a.id) auditoria[String(a.id)] = a;
     });
     return {
-      config: dados.config || {},
+      config: codificarConfigParaNuvem(dados.config || {}),
       frota: Array.isArray(dados.frota) ? dados.frota : [],
       efetivo: efetivoSemFoto,
       ocorrencias: Array.isArray(dados.ocorrencias) ? dados.ocorrencias : [],
@@ -2189,7 +2245,7 @@
       .sort((a, b) => new Date(b.excluidoEm || 0) - new Date(a.excluidoEm || 0));
     return {
       versao: 1,
-      config: cachePartes.config ? JSON.parse(JSON.stringify(cachePartes.config)) : {},
+      config: cachePartes.config ? decodificarConfigDaNuvem(cachePartes.config) : {},
       frota: Array.isArray(cachePartes.frota) ? JSON.parse(JSON.stringify(cachePartes.frota)) : [],
       efetivo: efetivo,
       ocorrencias: Array.isArray(cachePartes.ocorrencias) ? JSON.parse(JSON.stringify(cachePartes.ocorrencias)) : [],

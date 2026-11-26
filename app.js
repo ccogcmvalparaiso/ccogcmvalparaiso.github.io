@@ -853,7 +853,8 @@
         'Setor 01': '#3B82F6', 'Setor 02': '#10B981', 'Setor 03': '#F59E0B',
         'Setor 04': '#A855F7', 'Setor 05': '#EC4899', 'Setor 06': '#06B6D4'
       },
-      areasSetoresVersao: 1,
+      areasSetoresVersao: 2,
+      areasSetoresApagadoManual: false,
       areasSetores: JSON.parse(JSON.stringify(AREAS_SETORES_SUGERIDAS)),
       tema: 'noturno',
       googleMapsKey: '',
@@ -904,9 +905,39 @@
     d.config.setores.forEach((s, i) => {
       if (!d.config.coresSetores[s]) d.config.coresSetores[s] = CORES_SETOR_PADRAO[i % CORES_SETOR_PADRAO.length];
     });
-    if (d.config.areasSetoresVersao !== 1 || !d.config.areasSetores || typeof d.config.areasSetores !== 'object') {
+    const areasLimpas = {};
+    if (d.config.areasSetores && typeof d.config.areasSetores === 'object') {
+      Object.keys(d.config.areasSetores).forEach((s) => {
+        const pts = d.config.areasSetores[s];
+        if (!Array.isArray(pts)) return;
+        const conv = pts
+          .map((p) => {
+            if (Array.isArray(p) && p.length >= 2) {
+              const la = Number(p[0]), lo = Number(p[1]);
+              return (isFinite(la) && isFinite(lo)) ? [la, lo] : null;
+            }
+            if (p && typeof p === 'object') {
+              const la = Number(p.lat), lo = Number(p.lon != null ? p.lon : p.lng);
+              return (isFinite(la) && isFinite(lo)) ? [la, lo] : null;
+            }
+            return null;
+          })
+          .filter(Boolean);
+        if (conv.length >= 3) areasLimpas[s] = conv;
+      });
+    }
+    const qtdPoligonosValidos = Object.keys(areasLimpas).length;
+    if (qtdPoligonosValidos > 0) {
+      d.config.areasSetores = areasLimpas;
+      d.config.areasSetoresVersao = 2;
+    } else if (d.config.areasSetoresVersao >= 2 && d.config.areasSetoresApagadoManual === true) {
+      d.config.areasSetores = {};
+      d.config.areasSetoresVersao = 2;
+    } else {
+      // Recuperação automática do modelo de Valparaíso (corrige bancos anteriores sem polígonos salvos)
       d.config.areasSetores = JSON.parse(JSON.stringify(AREAS_SETORES_SUGERIDAS));
-      d.config.areasSetoresVersao = 1;
+      d.config.areasSetoresVersao = 2;
+      d.config.areasSetoresApagadoManual = false;
     }
     d.ocorrencias = (Array.isArray(d.ocorrencias) ? d.ocorrencias : []).map((o) => {
       const oo = Object.assign({}, o);
@@ -5708,7 +5739,7 @@
     if (!cont || !dados) return;
     const vis = carregarSetoresVisiveis();
     const areas = (dados.config && dados.config.areasSetores) || {};
-    const leitura = !ehAdminMestre();
+    const leitura = !ehAdmin();
 
     cont.innerHTML = listaSetores().map((nome) => {
       const pts = areas[nome];
@@ -5767,14 +5798,23 @@
     });
 
     cont.querySelectorAll('[data-setor-cor]').forEach((inp) => {
-      inp.addEventListener('change', () => {
-        if (ehLeitura()) return;
+      inp.addEventListener('input', () => {
+        if (!ehAdmin()) return;
         const s = inp.dataset.setorCor;
         dados.config.coresSetores[s] = inp.value;
+        renderCamadaSetores();
+      });
+      inp.addEventListener('change', async () => {
+        if (!ehAdmin()) { toast('Apenas Administradores podem alterar a cor dos setores.', true); return; }
+        const s = inp.dataset.setorCor;
+        dados.config.coresSetores[s] = inp.value;
+        vis.add(s);
+        salvarSetoresVisiveis();
         log('Cor do ' + s + ' alterada para ' + inp.value);
-        salvar();
         renderCamadaSetores();
         renderPainelSetoresMapa();
+        await salvarAgora();
+        toast('Cor do ' + s + ' salva na nuvem.');
       });
     });
 
@@ -5802,13 +5842,17 @@
     cont.querySelectorAll('[data-setor-limpar]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const s = btn.dataset.setorLimpar;
-        if (ehLeitura()) { avisarLeitura(); return; }
+        if (!ehAdmin()) { toast('Apenas Administradores podem editar ou limpar limites de setores.', true); return; }
         if (!(await confirmar('Remover o limite territorial desenhado do ' + s + '?', 'Limpar'))) return;
         delete dados.config.areasSetores[s];
+        if (!Object.keys(dados.config.areasSetores).length) {
+          dados.config.areasSetoresApagadoManual = true;
+        }
         log('Limite territorial removido: ' + s);
-        salvar();
         renderCamadaSetores();
         renderPainelSetoresMapa();
+        await salvarAgora();
+        toast('Limite do ' + s + ' removido e salvo.');
       });
     });
 
@@ -5914,7 +5958,7 @@
   }
 
   function iniciarDesenhoSetor(nome, carregarExistente) {
-    if (ehLeitura()) { avisarLeitura(); return; }
+    if (!ehAdmin()) { toast('Apenas Administradores (Mestre ou Auxiliar) podem desenhar ou editar limites dos setores.', true); return; }
     if (!mapa) { toast('Mapa indisponível neste momento.', true); return; }
     if (reposicionandoId || marcandoOc) cancelarReposicionar();
     const existentes = (dados.config && dados.config.areasSetores && Array.isArray(dados.config.areasSetores[nome]))
@@ -5951,13 +5995,16 @@
     atualizarDesenhoSetorUI();
   }
 
-  function concluirDesenhoSetor() {
+  async function concluirDesenhoSetor() {
     if (!desenhandoSetor) return;
+    if (!ehAdmin()) { toast('Apenas Administradores podem salvar limites de setores.', true); return; }
     if (desenhandoSetor.pts.length < 3) { toast('Marque pelo menos 3 pontos no mapa para fechar a área do setor.', true); return; }
     const nome = desenhandoSetor.nome;
     const pts = desenhandoSetor.pts.slice();
     const km2 = areaPoligonoKm2(pts);
     dados.config.areasSetores[nome] = pts;
+    dados.config.areasSetoresVersao = 2;
+    dados.config.areasSetoresApagadoManual = false;
     const vis = carregarSetoresVisiveis();
     vis.add(nome);
     salvarSetoresVisiveis();
@@ -5965,10 +6012,10 @@
     if (mapa) mapa.getContainer().style.cursor = '';
     atualizarDesenhoSetorUI();
     log('Limite territorial salvo para ' + nome + ' (' + fmtKm2(km2) + ', ' + pts.length + ' pontos)');
-    salvar();
     renderCamadaSetores();
     renderPainelSetoresMapa();
-    toast('Limite do ' + nome + ' salvo (' + fmtKm2(km2) + ', ' + pts.length + ' pontos).');
+    await salvarAgora();
+    toast('Limite do ' + nome + ' salvo permanentemente na nuvem (' + fmtKm2(km2) + ', ' + pts.length + ' pontos).');
   }
 
   function cancelarDesenhoSetor() {
@@ -9041,6 +9088,11 @@
       salvarSetoresVisiveis();
       renderCamadaSetores();
       renderPainelSetoresMapa();
+      if (camadaSetores && camadaSetores.getLayers().length && mapa) {
+        try { mapa.fitBounds(camadaSetores.getBounds().pad(0.12), { maxZoom: 14 }); } catch (e) { /* ignora */ }
+      } else {
+        toast('Nenhum setor possui limite desenhado ainda. Um Administrador pode clicar em "Restaurar modelo Valparaíso".', true);
+      }
     });
     $('btnSetoresNenhum').addEventListener('click', () => {
       setoresVisiveis = new Set();
@@ -9049,27 +9101,34 @@
       renderPainelSetoresMapa();
     });
     $('btnSetoresModelo').addEventListener('click', async () => {
-      if (!ehAdminMestre()) { avisarMestre(); return; }
-      if (!(await confirmar('Carregar os limites sugeridos dos Setores 01 a 06 sobre Valparaíso de Goiás? Isso substituirá os polígonos atuais desses setores.', 'Carregar modelo'))) return;
+      if (!ehAdmin()) { toast('Apenas Administradores (Mestre ou Auxiliar) podem restaurar o modelo de setores.', true); return; }
+      if (!(await confirmar('Carregar os limites sugeridos dos Setores 01 a 06 sobre Valparaíso de Goiás? Isso substituirá os polígonos atuais desses setores e salvará na nuvem para todos.', 'Carregar modelo'))) return;
       Object.keys(AREAS_SETORES_SUGERIDAS).forEach((s) => {
         dados.config.areasSetores[s] = JSON.parse(JSON.stringify(AREAS_SETORES_SUGERIDAS[s]));
       });
+      dados.config.areasSetoresVersao = 2;
+      dados.config.areasSetoresApagadoManual = false;
       setoresVisiveis = new Set(listaSetores());
       salvarSetoresVisiveis();
-      log('Limites territoriais sugeridos de Valparaíso de Goiás carregados');
-      salvar();
+      log('Limites territoriais sugeridos de Valparaíso de Goiás carregados e salvos na nuvem');
       renderCamadaSetores();
       renderPainelSetoresMapa();
-      toast('Modelo de setores de Valparaíso carregado.');
+      if (camadaSetores && camadaSetores.getLayers().length && mapa) {
+        try { mapa.fitBounds(camadaSetores.getBounds().pad(0.12), { maxZoom: 14 }); } catch (e) { /* ignora */ }
+      }
+      await salvarAgora();
+      toast('Modelo de setores de Valparaíso salvo permanentemente na nuvem para todos os usuários.');
     });
     $('btnSetoresLimparTodos').addEventListener('click', async () => {
-      if (!ehAdminMestre()) { avisarMestre(); return; }
+      if (!ehAdmin()) { toast('Apenas Administradores (Mestre ou Auxiliar) podem apagar os limites dos setores.', true); return; }
       if (!(await confirmar('Apagar os limites desenhados de TODOS os setores?', 'Apagar limites'))) return;
       dados.config.areasSetores = {};
+      dados.config.areasSetoresVersao = 2;
+      dados.config.areasSetoresApagadoManual = true;
       log('Todos os limites territoriais dos setores foram apagados');
-      salvar();
       renderCamadaSetores();
       renderPainelSetoresMapa();
+      await salvarAgora();
       toast('Todos os limites territoriais foram apagados.');
     });
     $('btnDesfazerPontoSetor').addEventListener('click', desfazerPontoSetor);
@@ -9129,8 +9188,12 @@
     try { carregadoLocal = await window.ccoAPI.carregarDados(); } catch (e) { carregadoLocal = null; }
 
     if (carregadoNuvem) {
+      const versaoAreasAntes = carregadoNuvem && carregadoNuvem.config ? carregadoNuvem.config.areasSetoresVersao : 0;
       dados = normalizar(carregadoNuvem);
       try { await window.ccoAPI.salvarDados(dados); } catch (e) { /* ignora */ }
+      if (versaoAreasAntes !== 2 && !ehLeitura() && window.ccoCloud) {
+        try { await window.ccoCloud.salvar(dados); } catch (e) { /* ignora */ }
+      }
     } else if (carregadoLocal) {
       dados = normalizar(carregadoLocal);
       if (window.ccoCloud && !ehLeitura()) await window.ccoCloud.salvar(dados);
