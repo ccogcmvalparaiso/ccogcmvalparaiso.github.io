@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cco-gcm-v30';
+const CACHE_NAME = 'cco-gcm-v31';
 const ARQUIVOS = [
   './',
   './index.html',

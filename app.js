@@ -435,7 +435,7 @@
     }
   }
 
-  const CHAVE_CACHE_GEO_REV = 'cco_geo_reverso_v1';
+  const CHAVE_CACHE_GEO_REV = 'cco_geo_reverso_v2';
   const cacheGeoReversoMem = (() => {
     try {
       const raw = localStorage.getItem(CHAVE_CACHE_GEO_REV);
@@ -446,31 +446,25 @@
   function salvarCacheGeoReverso() {
     try {
       const chaves = Object.keys(cacheGeoReversoMem);
-      if (chaves.length > 260) {
-        chaves.slice(0, chaves.length - 260).forEach((k) => { delete cacheGeoReversoMem[k]; });
+      if (chaves.length > 300) {
+        chaves.slice(0, chaves.length - 300).forEach((k) => { delete cacheGeoReversoMem[k]; });
       }
       localStorage.setItem(CHAVE_CACHE_GEO_REV, JSON.stringify(cacheGeoReversoMem));
     } catch (e) { /* ignora */ }
   }
 
-  function estimarRegiaoEntorno(lat, lon) {
-    const refsEntorno = [
-      { nome: 'Gama - DF', lat: -16.0170, lon: -48.0650, raioKm: 6.5 },
-      { nome: 'Santa Maria - DF', lat: -16.0125, lon: -48.0060, raioKm: 5.0 },
-      { nome: 'Novo Gama - GO', lat: -16.0580, lon: -48.0400, raioKm: 4.2 },
-      { nome: 'Cidade Ocidental - GO', lat: -16.0770, lon: -47.9250, raioKm: 5.5 },
-      { nome: 'Luziânia - GO', lat: -16.2525, lon: -47.9500, raioKm: 12.0 },
-      { nome: 'Recanto das Emas - DF', lat: -15.9080, lon: -48.0620, raioKm: 5.5 },
-      { nome: 'Riacho Fundo II - DF', lat: -15.9050, lon: -48.0480, raioKm: 4.5 },
-      { nome: 'Park Way / Brasília - DF', lat: -15.9020, lon: -47.9550, raioKm: 7.0 },
-      { nome: 'Brasília - DF', lat: -15.7942, lon: -47.8822, raioKm: 18.0 }
-    ];
-    let melhor = null;
-    refsEntorno.forEach((rf) => {
-      const d = distanciaKm(lat, lon, rf.lat, rf.lon);
-      if (d <= rf.raioKm && (!melhor || d < melhor.d)) melhor = { nome: rf.nome, d };
-    });
-    return melhor ? melhor.nome : 'Região Externa (Entorno / DF)';
+  function chaveGeoCoord(lat, lon) {
+    const la = Number(lat);
+    const lo = Number(lon);
+    if (!isFinite(la) || !isFinite(lo)) return '';
+    return la.toFixed(5) + ',' + lo.toFixed(5);
+  }
+
+  function obterGeoCacheConfirmado(lat, lon) {
+    const k = chaveGeoCoord(lat, lon);
+    if (!k) return null;
+    const item = cacheGeoReversoMem[k];
+    return (item && item.confirmado) ? item : null;
   }
 
   function formatarCepBr(cep) {
@@ -485,23 +479,58 @@
     if (s.includes('distrito federal') || s === 'df') return 'DF';
     if (s.includes('goias') || s === 'go') return 'GO';
     if (s.includes('minas gerais') || s === 'mg') return 'MG';
+    if (s.includes('bahia') || s === 'ba') return 'BA';
+    if (s.includes('sao paulo') || s === 'sp') return 'SP';
     return String(estado).trim().slice(0, 2).toUpperCase();
   }
 
+  function verificarSeCidadeEhValparaiso(cidade, bairro, uf, enderecoTexto) {
+    const ufNorm = abreviarUfBr(uf);
+    if (ufNorm && ufNorm !== 'GO') return false;
+    const cidN = normTexto(cidade || '');
+    const baiN = normTexto(bairro || '');
+    const txtN = normTexto(enderecoTexto || '');
+    if (cidN.includes('valparaiso de goias') || cidN === 'valparaiso') return true;
+    if (cidN && !cidN.includes('valparaiso')) return false;
+    if (baiN.includes('valparaiso de goias')) return true;
+    if (txtN.includes('valparaiso de goias')) return true;
+    return null; // indeterminado pela string
+  }
+
+  function montarRegiaoCidadeVerificada(bairro, cidade, uf) {
+    const ufSig = abreviarUfBr(uf);
+    const bLimpo = String(bairro || '').trim();
+    const cLimpo = String(cidade || '').trim();
+    // No Distrito Federal, destaca a Região Administrativa (Gama, Santa Maria, Recanto das Emas, etc.) + Brasília - DF
+    if (ufSig === 'DF') {
+      if (bLimpo && normTexto(bLimpo) !== normTexto(cLimpo)) {
+        return bLimpo + (cLimpo ? ', ' + cLimpo : '') + ' - DF';
+      }
+      return (cLimpo || bLimpo || 'Distrito Federal') + ' - DF';
+    }
+    if (cLimpo) {
+      return cLimpo + (ufSig ? ' - ' + ufSig : '');
+    }
+    if (bLimpo) {
+      return bLimpo + (ufSig ? ' - ' + ufSig : '');
+    }
+    return ufSig || '';
+  }
+
+  // Consulta real em múltiplas bases (Google Maps -> OSM Nominatim -> Photon Komoot -> BigDataCloud).
+  // NUNCA inventa ou chuta cidade/região: se não confirmar online, informa explicitamente dúvida + latitude/longitude.
   async function reverterEnderecoCompleto(lat, lon) {
     const la = Number(lat);
     const lo = Number(lon);
     if (!isFinite(la) || !isFinite(lo)) return null;
-    const chave = la.toFixed(4) + ',' + lo.toFixed(4);
-    if (cacheGeoReversoMem[chave] && cacheGeoReversoMem[chave].enderecoCompleto) {
+    const chave = chaveGeoCoord(la, lo);
+    if (cacheGeoReversoMem[chave] && cacheGeoReversoMem[chave].confirmado && cacheGeoReversoMem[chave].enderecoCompleto) {
       return cacheGeoReversoMem[chave];
     }
 
-    const dentroValp = pontoDentroDeValparaiso(la, lo);
-    const regiaoEstimada = dentroValp ? 'Valparaíso de Goiás - GO' : estimarRegiaoEntorno(la, lo);
     let resultado = null;
 
-    // 1. Google Maps Geocoding API (se chave configurada pelo Admin Mestre em Mapa e Setores)
+    // 1. Google Maps Geocoding API (quando configurada pelo Admin Mestre em Mapa e Setores)
     const gKey = dados && dados.config && String(dados.config.googleMapsKey || '').trim();
     if (gKey) {
       try {
@@ -524,17 +553,20 @@
             const num = pegar('street_number');
             const bairro = pegar('sublocality_level_1') || pegar('sublocality') || pegar('neighborhood');
             const cidade = pegar('administrative_area_level_2') || pegar('locality');
-            const uf = pegarCurto('administrative_area_level_1');
+            const uf = abreviarUfBr(pegarCurto('administrative_area_level_1'));
             const cep = formatarCepBr(pegar('postal_code'));
-            const regiaoCidade = [bairro && !dentroValp && uf === 'DF' ? bairro : cidade, uf].filter(Boolean).join(' - ') || regiaoEstimada;
+            const regiaoCidade = montarRegiaoCidadeVerificada(bairro, cidade, uf);
             const endComp = res0.formatted_address || [rua ? (rua + (num ? ', ' + num : '')) : '', bairro, cidade ? (cidade + (uf ? ' - ' + uf : '')) : '', cep ? ('CEP ' + cep) : ''].filter(Boolean).join(', ');
             resultado = {
+              confirmado: true,
+              parcial: false,
               logradouro: rua ? (rua + (num ? ', ' + num : '')) : '',
               bairro,
               cidade,
               uf,
               cep,
               regiaoCidade,
+              ehValparaisoReal: verificarSeCidadeEhValparaiso(cidade, bairro, uf, endComp),
               enderecoCompleto: endComp,
               fonteGeo: 'Google Maps'
             };
@@ -543,54 +575,102 @@
       } catch (e) { /* segue para Nominatim */ }
     }
 
-    // 2. OpenStreetMap Nominatim Reverse (gratuito, retorna logradouro, quadra, bairro, RA/cidade, UF e CEP)
+    // 2. OpenStreetMap Nominatim Reverse (exato: logradouro, quadra, RA/bairro, município, UF e CEP)
     if (!resultado) {
       try {
         const uN = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + la + '&lon=' + lo + '&zoom=18&addressdetails=1&accept-language=pt-BR';
         const rN = await fetch(uN, { headers: { Accept: 'application/json' } });
         if (rN.ok) {
           const jN = await rN.json();
-          const a = (jN && jN.address) || {};
-          const rua = a.road || a.pedestrian || a.residential || a.footway || a.highway || a.hamlet || '';
-          const num = a.house_number ? ', ' + a.house_number : '';
-          const quadra = a.city_block || a.neighbourhood || '';
-          const bairro = a.suburb || a.city_district || a.quarter || a.borough || a.town || '';
-          const cidade = a.city || a.municipality || a.town || a.village || '';
-          const uf = abreviarUfBr(a.state || (a['ISO3166-2-lvl4'] ? a['ISO3166-2-lvl4'].split('-')[1] : ''));
-          const cep = formatarCepBr(a.postcode || '');
+          if (jN && !jN.error && jN.address) {
+            const a = jN.address;
+            const rua = a.road || a.pedestrian || a.residential || a.footway || a.highway || a.square || a.hamlet || '';
+            const num = a.house_number ? ', ' + a.house_number : '';
+            const quadra = a.city_block || a.neighbourhood || a.quarter || '';
+            const bairro = a.suburb || a.city_district || a.borough || a.town || '';
+            const cidade = a.city || a.municipality || a.town || a.village || '';
+            const uf = abreviarUfBr(a.state || (a['ISO3166-2-lvl4'] ? a['ISO3166-2-lvl4'].split('-')[1] : ''));
+            const cep = formatarCepBr(a.postcode || '');
 
-          const partesEnd = [];
-          if (rua) partesEnd.push(rua + num);
-          else if (jN.name) partesEnd.push(jN.name);
-          if (quadra && normTexto(quadra) !== normTexto(rua) && normTexto(quadra) !== normTexto(bairro)) partesEnd.push(quadra);
-          if (bairro && normTexto(bairro) !== normTexto(cidade)) partesEnd.push(bairro);
-          if (cidade) partesEnd.push(cidade + (uf ? ' - ' + uf : ''));
-          else if (uf) partesEnd.push(uf);
-          if (cep) partesEnd.push('CEP ' + cep);
+            const partesEnd = [];
+            if (rua) partesEnd.push(rua + num);
+            else if (jN.name) partesEnd.push(jN.name);
+            if (quadra && normTexto(quadra) !== normTexto(rua) && normTexto(quadra) !== normTexto(bairro)) partesEnd.push(quadra);
+            if (bairro && normTexto(bairro) !== normTexto(cidade)) partesEnd.push(bairro);
+            if (cidade) partesEnd.push(cidade + (uf ? ' - ' + uf : ''));
+            else if (uf) partesEnd.push(uf);
+            if (cep) partesEnd.push('CEP ' + cep);
 
-          const regiaoCidade = (uf === 'DF' && bairro)
-            ? (bairro + ' - DF')
-            : ([cidade || bairro, uf].filter(Boolean).join(' - ') || regiaoEstimada);
+            const regiaoCidade = montarRegiaoCidadeVerificada(bairro || quadra, cidade, uf);
+            const endComp = partesEnd.length ? partesEnd.join(', ') : (jN.display_name || '');
 
-          const endComp = partesEnd.length
-            ? partesEnd.join(', ')
-            : (jN.display_name || (regiaoCidade + ' (' + la.toFixed(5) + ', ' + lo.toFixed(5) + ')'));
+            if (endComp) {
+              resultado = {
+                confirmado: true,
+                parcial: !rua && !jN.name,
+                logradouro: rua ? (rua + num) : (jN.name || ''),
+                bairro: bairro || quadra,
+                cidade,
+                uf,
+                cep,
+                regiaoCidade,
+                ehValparaisoReal: verificarSeCidadeEhValparaiso(cidade, bairro || quadra, uf, endComp),
+                enderecoCompleto: endComp,
+                fonteGeo: 'OpenStreetMap (Nominatim)'
+              };
+            }
+          }
+        }
+      } catch (e) { /* segue para Photon */ }
+    }
 
-          resultado = {
-            logradouro: rua ? (rua + num) : (jN.name || ''),
-            bairro: bairro || quadra,
-            cidade,
-            uf,
-            cep,
-            regiaoCidade,
-            enderecoCompleto: endComp,
-            fonteGeo: 'OpenStreetMap'
-          };
+    // 3. Photon (Komoot / OpenStreetMap) Reverse — rápido, gratuito, com rua, bairro, cidade, UF e CEP
+    if (!resultado) {
+      try {
+        const uP = 'https://photon.komoot.io/reverse?lat=' + la + '&lon=' + lo;
+        const rP = await fetch(uP, { headers: { Accept: 'application/json' } });
+        if (rP.ok) {
+          const jP = await rP.json();
+          const feat = jP && Array.isArray(jP.features) && jP.features[0];
+          const p = feat && feat.properties;
+          if (p) {
+            const rua = p.street || p.name || '';
+            const num = p.housenumber ? ', ' + p.housenumber : '';
+            const bairro = p.district || p.locality || '';
+            const cidade = p.city || p.county || '';
+            const uf = abreviarUfBr(p.state || '');
+            const cep = formatarCepBr(p.postcode || '');
+
+            const partesEnd = [];
+            if (rua) partesEnd.push(rua + num);
+            if (bairro && normTexto(bairro) !== normTexto(rua) && normTexto(bairro) !== normTexto(cidade)) partesEnd.push(bairro);
+            if (cidade) partesEnd.push(cidade + (uf ? ' - ' + uf : ''));
+            else if (uf) partesEnd.push(uf);
+            if (cep) partesEnd.push('CEP ' + cep);
+
+            const regiaoCidade = montarRegiaoCidadeVerificada(bairro, cidade, uf);
+            const endComp = partesEnd.join(', ');
+            if (endComp) {
+              resultado = {
+                confirmado: true,
+                parcial: !p.street,
+                logradouro: rua ? (rua + num) : '',
+                bairro,
+                cidade,
+                uf,
+                cep,
+                regiaoCidade,
+                ehValparaisoReal: verificarSeCidadeEhValparaiso(cidade, bairro, uf, endComp),
+                enderecoCompleto: endComp,
+                fonteGeo: 'OpenStreetMap (Photon)'
+              };
+            }
+          }
         }
       } catch (e) { /* segue para BigDataCloud */ }
     }
 
-    // 3. Fallback gratuito BigDataCloud (funciona sem CORS em qualquer navegador/PWA)
+    // 4. BigDataCloud Reverse — confirma cidade/RA/UF/CEP quando Nominatim e Photon falham (informa que o logradouro exato ficou pendente + lat/lon)
     if (!resultado) {
       try {
         const uB = 'https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' + la + '&longitude=' + lo + '&localityLanguage=pt';
@@ -601,32 +681,42 @@
           const cid = jB.city || '';
           const uf = abreviarUfBr(jB.principalSubdivision || '');
           const cep = formatarCepBr(jB.postcode || '');
-          const regiaoCidade = [loc || cid, uf].filter(Boolean).join(' - ') || regiaoEstimada;
-          const endComp = [loc, cid && normTexto(cid) !== normTexto(loc) ? cid : '', uf, cep ? ('CEP ' + cep) : ''].filter(Boolean).join(', ');
-          resultado = {
-            logradouro: '',
-            bairro: loc,
-            cidade: cid,
-            uf,
-            cep,
-            regiaoCidade,
-            enderecoCompleto: endComp || regiaoCidade,
-            fonteGeo: 'BigDataCloud'
-          };
+          if (loc || cid) {
+            const regiaoCidade = montarRegiaoCidadeVerificada(loc, cid, uf);
+            const endComp = [loc, cid && normTexto(cid) !== normTexto(loc) ? cid : '', uf, cep ? ('CEP ' + cep) : ''].filter(Boolean).join(', ') +
+              ' (logradouro exato não confirmado — Coords.: ' + la.toFixed(5) + ', ' + lo.toFixed(5) + ')';
+            resultado = {
+              confirmado: true,
+              parcial: true,
+              logradouro: '',
+              bairro: loc,
+              cidade: cid,
+              uf,
+              cep,
+              regiaoCidade,
+              ehValparaisoReal: verificarSeCidadeEhValparaiso(cid, loc, uf, endComp),
+              enderecoCompleto: endComp,
+              fonteGeo: 'BigDataCloud (Região confirmada)'
+            };
+          }
         }
-      } catch (e) { /* segue para estimativa local */ }
+      } catch (e) { /* sem internet */ }
     }
 
+    // 5. Sem confirmação online: NÃO chuta cidade nem região — deixa em dúvida com latitude/longitude exatas
     if (!resultado) {
-      resultado = {
+      return {
+        confirmado: false,
+        parcial: true,
         logradouro: '',
         bairro: '',
-        cidade: regiaoEstimada,
-        uf: regiaoEstimada.endsWith('- DF') ? 'DF' : 'GO',
+        cidade: '',
+        uf: '',
         cep: '',
-        regiaoCidade: regiaoEstimada,
-        enderecoCompleto: regiaoEstimada + ' (Coordenadas: ' + la.toFixed(5) + ', ' + lo.toFixed(5) + ')',
-        fonteGeo: 'Referência Regional'
+        regiaoCidade: 'Localidade não confirmada (sem consulta online)',
+        ehValparaisoReal: null,
+        enderecoCompleto: 'Endereço não confirmado — Latitude ' + la.toFixed(5) + ', Longitude ' + lo.toFixed(5),
+        fonteGeo: 'Sem consulta online'
       };
     }
 
@@ -950,10 +1040,14 @@
       localizacaoLinhaHtml = '<div class="card-meta">Localização: Último registro em Valparaíso (' + esc(setorUlt) + ')' + esc(horaUlt) + '</div>';
     } else {
       const setorMapaReal = (v.lat != null && v.lon != null) ? setorDoPonto(v.lat, v.lon) : null;
+      const geoVtr = (v.lat != null && v.lon != null) ? obterGeoCacheConfirmado(v.lat, v.lon) : null;
+      const regForaCard = (geoVtr && geoVtr.regiaoCidade) ? geoVtr.regiaoCidade : (v.regiaoAtual || 'Região externa não confirmada');
       setorDiffTxt = (setorMapaReal && setorMapaReal !== v.setor)
         ? (' · No mapa: ' + setorMapaReal)
-        : (setorMapaReal ? ' · Posição confirmada no setor' : (foraAgora ? ' · Fora do perímetro de Valparaíso' : ''));
-      localizacaoLinhaHtml = '<div class="card-meta">Localização: ' + esc(v.fonteLoc || 'sem localização (opcional)') + (v.atualizadoEm ? ' · ' + fmtHora(v.atualizadoEm) : '') + '</div>';
+        : (setorMapaReal ? ' · Posição confirmada no setor' : (foraAgora ? (' · FORA DE VALPARAÍSO (' + regForaCard + ')') : ''));
+      const endVerifCard = (geoVtr && geoVtr.enderecoCompleto) ? geoVtr.enderecoCompleto : (v.enderecoAtual || '');
+      localizacaoLinhaHtml = '<div class="card-meta">Localização: ' + esc(v.fonteLoc || 'sem localização (opcional)') + (v.atualizadoEm ? ' · ' + fmtHora(v.atualizadoEm) : '') + '</div>' +
+        (endVerifCard ? '<div class="card-meta"><b>Endereço verificado:</b> ' + esc(endVerifCard) + '</div>' : '');
     }
 
     let btnGpsHtml = '';
@@ -1166,11 +1260,23 @@
           '<button type="button" class="btn btn-mini" data-acao="abrir-plantao">Plantão CCO</button>' +
         '</div>' +
       '</div>';
-    } else if (!ehLeitura()) {
-      bannerPlt = '<div class="card-operador-cco vazio-op">' +
-        '<div class="coc-info"><b>Operador CCO não assumido</b><div class="sub">Clique em Assumir Plantão para registrar o responsável da base neste turno.</div></div>' +
-        '<button type="button" class="btn btn-mini btn-assumir-vermelho" data-acao="abrir-plantao">Assumir Plantão</button>' +
-      '</div>';
+    } else {
+      const permAss = podeAssumirPlantaoCCO();
+      if (permAss.ok) {
+        bannerPlt = '<div class="card-operador-cco vazio-op">' +
+          '<div class="coc-info"><b>Operador CCO não assumido</b><div class="sub">' +
+            (permAss.elevacaoPlantao
+              ? 'Com sua matrícula vinculada, ao assumir o plantão seu perfil ativa automaticamente os acessos de Operador CCO durante o turno.'
+              : 'Clique em Assumir Plantão para registrar o responsável da base neste turno.') +
+          '</div></div>' +
+          '<button type="button" class="btn btn-mini btn-assumir-vermelho" data-acao="abrir-plantao">Assumir Plantão</button>' +
+        '</div>';
+      } else {
+        bannerPlt = '<div class="card-operador-cco vazio-op">' +
+          '<div class="coc-info"><b>Operador CCO não assumido</b><div class="sub">Para assumir o posto de Operador CCO, vincule sua Matrícula em <b>Menu -> Minha conta</b>.</div></div>' +
+          '<button type="button" class="btn btn-mini" data-acao="abrir-plantao">Ver Plantão CCO</button>' +
+        '</div>';
+      }
     }
     const itens = dados.frota.filter(passaFiltro);
     lista.innerHTML = bannerPlt + (itens.length ? itens.map(htmlCard).join('') : '<div class="vazio">Nenhuma viatura encontrada.</div>');
@@ -1419,7 +1525,16 @@
     if (v) {
       v.lat = e.latlng.lat; v.lon = e.latlng.lng;
       v.fonteLoc = 'Manual'; v.atualizadoEm = new Date().toISOString();
+      v.enderecoAtual = ''; v.regiaoAtual = '';
       registrarPontoMapeamentoTurno(v, 'Posicionamento manual no mapa', { forcar: true });
+      reverterEnderecoCompleto(v.lat, v.lon).then((geo) => {
+        if (!geo) return;
+        v.enderecoAtual = geo.enderecoCompleto || '';
+        v.regiaoAtual = geo.regiaoCidade || '';
+        if (geo.confirmado) salvar();
+        renderOperacao();
+        verificarAlertaPerimetroValparaiso();
+      }).catch(() => {});
       log(v.prefixo + ': reposicionada manualmente no mapa (' + v.lat.toFixed(5) + ', ' + v.lon.toFixed(5) + ')');
       salvar();
     }
@@ -1960,20 +2075,59 @@
     return r * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
-  function pontoDentroDeValparaiso(lat, lon, areasOpcional) {
-    if (!isFinite(lat) || !isFinite(lon)) return true;
+  function pontoDentroDeValparaiso(lat, lon, areasOpcional, geoOpcional) {
+    const la = Number(lat);
+    const lo = Number(lon);
+    if (!isFinite(la) || !isFinite(lo)) return true;
+
+    // 1. Prioridade absoluta: consulta geográfica real confirmada (Google Maps / Nominatim / Photon / BigDataCloud)
+    const geo = geoOpcional || obterGeoCacheConfirmado(la, lo);
+    if (geo && geo.confirmado && typeof geo.ehValparaisoReal === 'boolean') {
+      return geo.ehValparaisoReal;
+    }
+
+    // 2. Polígonos oficiais dos setores de Valparaíso de Goiás desenhados no mapa
     const areas = areasOpcional || (dados && dados.config && dados.config.areasSetores) || AREAS_SETORES_SUGERIDAS;
     if (areas && typeof areas === 'object') {
       const chaves = Object.keys(areas);
       for (let i = 0; i < chaves.length; i++) {
         const pts = areas[chaves[i]];
-        if (Array.isArray(pts) && pts.length >= 3 && pontoNoPoligono(lat, lon, pts)) return true;
+        if (Array.isArray(pts) && pts.length >= 3 && pontoNoPoligono(la, lo, pts)) return true;
       }
     }
-    // Envoltório territorial de Valparaíso de Goiás e entorno limítrofe (Céu Azul, Etapas A-E, Esplanadas, Jardim Oriente, Anhanguera, Cidade Jardins, Cruzeiro, Marajó)
-    const dentroCaixa = lat >= -16.1350 && lat <= -15.9950 && lon >= -48.0550 && lon <= -47.9050;
-    const distCentro = distanciaKm(lat, lon, CENTRO.lat, CENTRO.lon);
-    return dentroCaixa && distCentro <= 9.5;
+
+    // 3. Limite municipal estrito de Valparaíso de Goiás - GO (sem englobar Gama - DF, Santa Maria - DF, Novo Gama - GO ou Cidade Ocidental - GO)
+    return la >= -16.1080 && la <= -16.0380 && lo >= -48.0220 && lo <= -47.9480;
+  }
+
+  function matriculaDoUsuarioLogado() {
+    if (!window.ccoAuth || !window.ccoAuth.usuarioAtual) return '';
+    const u = window.ccoAuth.usuarioAtual();
+    if (!u) return '';
+    const mDireta = String(u.matricula || '').trim();
+    if (mDireta) return mDireta;
+    const ef = encontrarEfetivoDoUsuario(u);
+    return ef ? String(ef.matricula || '').trim() : '';
+  }
+
+  function podeAssumirPlantaoCCO() {
+    if (!window.ccoAuth || !window.ccoAuth.usuarioAtual) return { ok: false, motivo: 'Faça login primeiro.' };
+    const u = window.ccoAuth.usuarioAtual();
+    if (!u || !u.login) return { ok: false, motivo: 'Faça login primeiro.' };
+    if (ehAdmin() || u.perfil === 'operador') return { ok: true, elevacaoPlantao: false };
+    const mat = matriculaDoUsuarioLogado();
+    if (mat) {
+      return { ok: true, elevacaoPlantao: true, matricula: mat };
+    }
+    return {
+      ok: false,
+      motivo: 'Para assumir o Plantão CCO e ativar os acessos de Operador, vincule primeiro sua Matrícula (ou Nº Provisório) em Menu -> Minha conta (ou solicite ao Administrador).'
+    };
+  }
+
+  function sincronizarStatusOperadorPlantao() {
+    if (!window.ccoAuth || typeof window.ccoAuth.definirPlantaoAtivoMeu !== 'function') return;
+    window.ccoAuth.definirPlantaoAtivoMeu(souOperadorPlantaoAtivo());
   }
 
   function souOperadorPlantaoAtivo() {
@@ -3243,6 +3397,8 @@
             (arquivarBib ? ' | Arquivado na Biblioteca de Turnos' : ''));
 
           await salvarAgora();
+          // Ao encerrar o plantão, quem tem perfil base Visualizador retorna automaticamente ao modo Visualizador
+          sincronizarStatusOperadorPlantao();
           renderTudo();
           abrirPlantaoCCO('livro');
           toast('Plantão encerrado com foto final e protocolo ' + protocoloFim + (arquivarBib ? ' (salvo na Biblioteca de Turnos)!' : '!'));
@@ -3309,7 +3465,7 @@
     const at = dados.plantao && dados.plantao.atual;
     const hist = (dados.plantao && Array.isArray(dados.plantao.historico)) ? dados.plantao.historico : [];
     const eu = resolverAutorAtualParaAuditoria();
-    const leitura = !ehAdminMestre();
+    const permAssumir = podeAssumirPlantaoCCO();
     const souOAtual = !!(at && eu.login && String(at.login || '').toLowerCase() === String(eu.login || '').toLowerCase());
     const restInfo = infoTempoRestantePlantao(at);
 
@@ -3335,7 +3491,7 @@
             (pausaAtivaDoPlantao(at)
               ? '<div class="aud-linha coc-pausa-txt"><b>EM PAUSA TEMPORÁRIA:</b> ' + esc(pausaAtivaDoPlantao(at).motivo) + ' (desde ' + esc(fmtHora(pausaAtivaDoPlantao(at).inicioEm).slice(0, 5)) + ')</div>'
               : '') +
-            (!leitura && (souOAtual || ehAdmin())
+            ((souOAtual || ehAdmin())
               ? '<div class="card-acoes" style="margin-top:8px">' +
                   (pausaAtivaDoPlantao(at)
                     ? '<button type="button" class="btn btn-mini btn-primario" id="btnPausaPosto">Retornar da Pausa</button>'
@@ -3348,11 +3504,12 @@
       : '<div class="vazio" style="padding:12px">Nenhum Operador assumiu formalmente o Plantão CCO neste momento.</div>';
 
     const prev12h = dataLocalParaInput(new Date(Date.now() + 12 * 3600000));
-    const formAssumirHtml = leitura
-      ? '<p class="card-meta">Perfil Visualizador: você pode acompanhar quem assumiu o CCO e consultar o Livro de Assunções com as fotos de início e encerramento.</p>'
+    const formAssumirHtml = !permAssumir.ok
+      ? '<div class="usr-secao" style="margin-top:10px"><h3>Assumir Posto de Operador CCO</h3><p class="card-meta">' + esc(permAssumir.motivo) + '</p></div>'
       : '<div class="usr-secao" style="margin-top:10px">' +
           '<h3>' + (at ? 'Assumir / Trocar Posto de Operador CCO' : 'Assumir Posto de Operador de Serviço CCO') + '</h3>' +
-          '<p class="card-meta">Operador logado: <b>' + esc(up(eu.nomeCompleto)) + '</b>' + (eu.matricula ? ' · Mat. <b>' + esc(eu.matricula) + '</b>' : '') + ' · Login: <b>' + esc(eu.login) + '</b>. Tire a foto de início e escolha a duração prevista para receber os avisos de 1 hora e 30 minutos antes do encerramento.</p>' +
+          '<p class="card-meta">Integrante logado: <b>' + esc(up(eu.nomeCompleto)) + '</b>' + (eu.matricula ? ' · Mat. <b>' + esc(eu.matricula) + '</b>' : '') + ' · Login: <b>' + esc(eu.login) + '</b>.' +
+          (permAssumir.elevacaoPlantao ? ' <b>Ao confirmar a assunção, seu perfil de Visualizador será transformado automaticamente em Operador CCO em Serviço</b> durante o turno (com acesso operacional, alertas de perímetro e relatórios do turno), retornando a Visualizador ao encerrar o plantão.' : ' Tire a foto de início e escolha a duração prevista para receber os avisos de 1 hora e 30 minutos antes do encerramento.') + '</p>' +
           '<div class="cad-foto-area">' +
             '<div id="pltFotoPrev" class="cad-foto-box" title="Clique para ampliar"><div class="cad-foto-vazio">Foto início<br>obrigatória</div></div>' +
             '<div class="cad-foto-acoes">' +
@@ -3584,6 +3741,8 @@
 
         dados.plantao.atual = novoReg;
         dados.plantao.historico.unshift(JSON.parse(JSON.stringify(novoReg)));
+        // Eleva imediatamente a sessão do integrante que assumiu para Operador CCO em Serviço (permite salvar no Firebase e libera os acessos operacionais do turno)
+        sincronizarStatusOperadorPlantao();
         if (dados.plantao.historico.length > 400) dados.plantao.historico.length = 400;
         alertaPlantaoSilenciadoAte = 0;
         ultimoMarcoPlantao = { id: idPlt, marco: '' };
@@ -5549,7 +5708,7 @@
     if (!cont || !dados) return;
     const vis = carregarSetoresVisiveis();
     const areas = (dados.config && dados.config.areasSetores) || {};
-    const leitura = ehLeitura();
+    const leitura = !ehAdminMestre();
 
     cont.innerHTML = listaSetores().map((nome) => {
       const pts = areas[nome];
@@ -7184,7 +7343,8 @@
     const agoraMs = Date.parse(agoraIso) || Date.now();
     const dentroValp = pontoDentroDeValparaiso(lat, lon);
     const setorDet = setorDoPonto(lat, lon);
-    const regiaoForaEst = !dentroValp ? estimarRegiaoEntorno(lat, lon) : '';
+    const geoCacheInit = obterGeoCacheConfirmado(lat, lon);
+    const regiaoForaEst = !dentroValp ? (geoCacheInit && geoCacheInit.regiaoCidade ? geoCacheInit.regiaoCidade : 'Localidade em verificação') : '';
     const setorAtual = setorDet || (dentroValp ? (v.setor || 'Valparaíso de Goiás') : ('Fora de Valparaíso — ' + regiaoForaEst));
     const ult = [...dados.pontosTurno].reverse().find((p) => p.vtrId === v.id);
 
@@ -7211,8 +7371,7 @@
         }).join(', ')
       : '-';
 
-    const chaveCache = lat.toFixed(4) + ',' + lon.toFixed(4);
-    const geoCache = cacheGeoReversoMem[chaveCache] || null;
+    const geoCache = geoCacheInit;
     const endInit = (extra && extra.localTexto)
       ? String(extra.localTexto)
       : (geoCache ? geoCache.enderecoCompleto : '');
@@ -7259,9 +7418,17 @@
           novoPonto.cep = geo.cep;
           alterou = true;
         }
-        if (novoPonto.foraValparaiso && geo.regiaoCidade) {
-          novoPonto.regiaoExterna = geo.regiaoCidade;
-          novoPonto.setor = 'Fora de Valparaíso — ' + geo.regiaoCidade;
+        const dentroConfirmado = pontoDentroDeValparaiso(lat, lon, null, geo);
+        novoPonto.foraValparaiso = !dentroConfirmado;
+        v.enderecoAtual = geo.enderecoCompleto || v.enderecoAtual || '';
+        v.regiaoAtual = geo.regiaoCidade || v.regiaoAtual || '';
+        if (novoPonto.foraValparaiso) {
+          novoPonto.regiaoExterna = geo.confirmado ? geo.regiaoCidade : 'Localidade não confirmada (ver coordenadas)';
+          novoPonto.setor = 'Fora de Valparaíso — ' + novoPonto.regiaoExterna;
+          alterou = true;
+        } else if (geo.confirmado) {
+          novoPonto.regiaoExterna = '';
+          novoPonto.setor = setorDoPonto(lat, lon) || v.setor || 'Valparaíso de Goiás';
           alterou = true;
         }
         if (alterou) salvar();
@@ -7304,24 +7471,29 @@
       const lo = Number(p.lon);
       const dentroValp = pontoDentroDeValparaiso(la, lo);
       p.foraValparaiso = !dentroValp;
-      const precisaGeo = !p.enderecoCompleto || (!p.cep && p.enderecoCompleto.indexOf('CEP') < 0) || (p.foraValparaiso && !p.regiaoExterna);
+      const precisaGeo = !p.enderecoConfirmado || !p.enderecoCompleto || (p.foraValparaiso && (!p.regiaoExterna || p.regiaoExterna.indexOf('verificação') >= 0));
       if (!precisaGeo) continue;
-      const chave = la.toFixed(4) + ',' + lo.toFixed(4);
+      const chave = chaveGeoCoord(la, lo);
       // Respeita limite cortês do Nominatim se houver muitas coordenadas distintas não cacheadas
-      const jaCache = !!(cacheGeoReversoMem[chave] && cacheGeoReversoMem[chave].enderecoCompleto);
+      const jaCache = !!(cacheGeoReversoMem[chave] && cacheGeoReversoMem[chave].confirmado && cacheGeoReversoMem[chave].enderecoCompleto);
       if (!jaCache && chavesVistas.size > 0) {
         await new Promise((res) => setTimeout(res, 220));
       }
       chavesVistas.add(chave);
       const geo = await reverterEnderecoCompleto(la, lo);
       if (geo) {
-        p.enderecoCompleto = geo.enderecoCompleto || p.enderecoCompleto || '';
+        const dentroReal = pontoDentroDeValparaiso(la, lo, null, geo);
+        p.foraValparaiso = !dentroReal;
+        p.enderecoConfirmado = !!geo.confirmado;
+        p.fonteGeo = geo.fonteGeo || '';
+        p.enderecoCompleto = geo.enderecoCompleto || ('Endereço não confirmado — Latitude ' + la.toFixed(5) + ', Longitude ' + lo.toFixed(5));
         p.cep = geo.cep || p.cep || '';
         if (p.foraValparaiso) {
-          p.regiaoExterna = geo.regiaoCidade || estimarRegiaoEntorno(la, lo);
+          p.regiaoExterna = geo.confirmado ? (geo.regiaoCidade || 'Fora de Valparaíso') : 'Localidade não confirmada (ver coordenadas)';
           p.setor = 'Fora de Valparaíso — ' + p.regiaoExterna;
-        } else if (!setorDoPonto(la, lo) && geo.bairro) {
-          p.setor = p.setorDesignado || 'Valparaíso de Goiás';
+        } else {
+          p.regiaoExterna = '';
+          p.setor = setorDoPonto(la, lo) || p.setorDesignado || 'Valparaíso de Goiás';
         }
       }
     }
@@ -7365,7 +7537,8 @@
         const dentroValp = pontoDentroDeValparaiso(la, lo);
         copia.foraValparaiso = !dentroValp;
         if (!dentroValp && !String(copia.setor || '').toUpperCase().includes('FORA')) {
-          copia.regiaoExterna = copia.regiaoExterna || estimarRegiaoEntorno(la, lo);
+          const gC = obterGeoCacheConfirmado(la, lo);
+          copia.regiaoExterna = (gC && gC.regiaoCidade) || copia.regiaoExterna || 'Localidade em verificação';
           copia.setor = 'Fora de Valparaíso — ' + copia.regiaoExterna;
         }
         return copia;
@@ -7381,7 +7554,8 @@
         const la = Number(v.lat);
         const lo = Number(v.lon);
         const dentroValp = pontoDentroDeValparaiso(la, lo);
-        const regExt = !dentroValp ? estimarRegiaoEntorno(la, lo) : '';
+        const gCur = obterGeoCacheConfirmado(la, lo);
+        const regExt = !dentroValp ? ((gCur && gCur.regiaoCidade) || v.regiaoAtual || 'Localidade em verificação') : '';
         const sReal = setorDoPonto(la, lo) || (dentroValp ? (v.setor || 'Valparaíso de Goiás') : ('Fora de Valparaíso — ' + regExt));
         pontos.push({
           id: 'cur-' + v.id,
@@ -7803,12 +7977,17 @@
     if (!pontosFora || !pontosFora.length) return '';
     const itens = pontosFora.map((p) => {
       const dtTxt = fmtDataHoraCurta(p.em);
-      const reg = up(p.regiaoExterna || 'REGIÃO EXTERNA');
-      const end = up(p.enderecoCompleto || ('COORDENADAS ' + Number(p.lat).toFixed(5) + ', ' + Number(p.lon).toFixed(5)));
+      const confirmada = p.enderecoConfirmado !== false && p.regiaoExterna && !String(p.regiaoExterna).toLowerCase().includes('não confirmada');
+      const reg = up(p.regiaoExterna || 'LOCALIDADE NÃO CONFIRMADA');
+      const end = up(p.enderecoCompleto || ('ENDEREÇO NÃO CONFIRMADO — LATITUDE ' + Number(p.lat).toFixed(5) + ', LONGITUDE ' + Number(p.lon).toFixed(5)));
       const cepTxt = (p.cep && !end.includes(p.cep)) ? (' — CEP ' + p.cep) : '';
+      const fonteTxt = p.fonteGeo ? (' · FONTE: ' + up(p.fonteGeo)) : '';
       return '<div class="fora-item-doc">' +
-        '<b>' + esc(up(p.prefixo)) + ' (' + esc(dtTxt) + '):</b> A VIATURA SAIU DOS LIMITES DE VALPARAÍSO DE GOIÁS E FOI REGISTRADA NA REGIÃO DE <b>' + esc(reg) + '</b>, NO ENDEREÇO COMPLETO: <b>' + esc(end + cepTxt) + '</b> ' +
-        '<span class="peq">(COORD.: ' + Number(p.lat).toFixed(5) + ', ' + Number(p.lon).toFixed(5) + ' · EQUIPE: ' + esc(up(p.equipe || '-')) + ')</span>.' +
+        '<b>' + esc(up(p.prefixo)) + ' (' + esc(dtTxt) + '):</b> ' +
+        (confirmada
+          ? ('A VIATURA FOI REGISTRADA FORA DOS LIMITES DE VALPARAÍSO DE GOIÁS, NA REGIÃO DE <b>' + esc(reg) + '</b> — ENDEREÇO COMPLETO: <b>' + esc(end + cepTxt) + '</b> ')
+          : ('A VIATURA FOI REGISTRADA FORA DOS LIMITES DE VALPARAÍSO DE GOIÁS (<b>LOCALIDADE EM DÚVIDA / NÃO CONFIRMADA ONLINE</b>) — <b>' + esc(end) + '</b> ')) +
+        '<span class="peq">(LAT.: ' + Number(p.lat).toFixed(5) + ', LON.: ' + Number(p.lon).toFixed(5) + esc(fonteTxt) + ' · EQUIPE: ' + esc(up(p.equipe || '-')) + ')</span>.' +
       '</div>';
     }).join('');
     return '<div class="caixa-fora-valp">' +
@@ -7957,8 +8136,8 @@
   }
 
   function abrirRelatorioMapeamentoTurno() {
-    if (!ehAdmin()) {
-      toast('Acesso restrito: somente Administradores podem emitir ou baixar o Mapeamento do Turno em PDF.', true);
+    if (!ehAdmin() && !souOperadorPlantaoAtivo()) {
+      toast('Acesso restrito: somente Administradores ou o Operador CCO em Plantão podem emitir o Mapeamento do Turno em PDF.', true);
       return;
     }
     const hoje = new Date();
@@ -8074,7 +8253,7 @@
     };
 
     const baixarPdfComCfg = async (override, nomeArq, imprimirDireto) => {
-      if (!ehAdmin()) return;
+      if (!ehAdmin() && !souOperadorPlantaoAtivo()) return;
       const st = $('mtStatusMapa');
       if (st) st.textContent = 'Preparando PDF oficial com endereços completos e mapa...';
       const cfg = lerCfgMt(override);
@@ -8090,7 +8269,7 @@
       {
         rotulo: 'Imprimir',
         fn: async () => {
-          if (!ehAdmin()) return;
+          if (!ehAdmin() && !souOperadorPlantaoAtivo()) return;
           if (!htmlDocAtual) await atualizarPrevMt();
           const res = await window.ccoAPI.salvarRelatorioPdf(htmlDocAtual, 'Mapeamento-Turno-GCM-' + hojeYmd + '.pdf', true);
           if (res && !res.ok && res.erro) toast(res.erro, true);
@@ -8100,7 +8279,7 @@
         rotulo: 'Baixar PDF da Prévia',
         classe: 'btn-primario',
         fn: async () => {
-          if (!ehAdmin()) return;
+          if (!ehAdmin() && !souOperadorPlantaoAtivo()) return;
           if (!htmlDocAtual) await atualizarPrevMt();
           const cfg = lerCfgMt();
           const vObj = cfg.vtrId !== 'todas' ? viaturaPorId(cfg.vtrId) : null;
@@ -8960,6 +9139,9 @@
       if (!ehLeitura()) await salvarAgora();
     }
 
+    // Aplica imediatamente a elevação dinâmica caso o usuário logado seja o Operador CCO em Plantão
+    sincronizarStatusOperadorPlantao();
+
     let temaSalvo = null;
     try { temaSalvo = localStorage.getItem('cco_tema_local'); } catch (e) { /* ignora */ }
     aplicarTema(temaSalvo || dados.config.tema);
@@ -8982,6 +9164,7 @@
       }
       window.ccoCloud.escutarTempoReal((remoto) => {
         dados = normalizar(remoto);
+        sincronizarStatusOperadorPlantao();
         try { window.ccoAPI.salvarDados(dados); } catch (e) { /* ignora */ }
         const modalAberto = !$('modalFundo').classList.contains('oculto');
         const ativoTag = document.activeElement && document.activeElement.tagName;

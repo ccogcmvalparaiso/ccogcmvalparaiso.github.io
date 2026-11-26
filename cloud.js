@@ -359,6 +359,7 @@
   // 3. SISTEMA DE CONTAS INDIVIDUAIS (LOGIN + SENHA POR USUÁRIO NO FIREBASE)
   // =========================================================================
   let sessaoAtual = null;
+  let plantaoAtivoEhMeu = false;
   let listaUsuarios = [];
   let configAuth = {
     autoAprovar: false,
@@ -830,20 +831,24 @@
 
   function aplicarPerfilNaTela() {
     const perfil = sessaoAtual ? sessaoAtual.perfil : 'visualizador';
-    const leitura = perfil === 'visualizador';
+    const elevadoPlantao = !!(sessaoAtual && plantaoAtivoEhMeu);
+    const leitura = (perfil === 'visualizador' && !elevadoPlantao);
     const ehAdmin = perfil === 'admin';
     const ehMestre = isAdminMestre();
     document.body.classList.toggle('modo-leitura', leitura);
     document.body.classList.toggle('modo-admin', ehAdmin);
     document.body.classList.toggle('modo-admin-mestre', ehMestre);
+    document.body.classList.toggle('modo-operador-plantao', elevadoPlantao);
     const badge = document.getElementById('indicadorPerfil');
     const avTopo = document.getElementById('avatarPerfilTopo');
     if (badge && sessaoAtual) {
       const nome = sessaoAtual.nome || sessaoAtual.login;
       const matTxt = sessaoAtual.matricula ? (' · Mat. ' + sessaoAtual.matricula) : '';
-      const cargoPerfilTxt = rotuloPerfil(perfil, sessaoAtual.login);
+      const cargoPerfilTxt = (perfil === 'visualizador' && elevadoPlantao)
+        ? 'Operador CCO (Plantão)'
+        : rotuloPerfil(perfil, sessaoAtual.login);
       badge.textContent = cargoPerfilTxt + ': ' + nome + ' (' + sessaoAtual.login + matTxt + ')';
-      badge.className = 'marca-sub ' + (leitura ? 'perfil-leitura' : (ehMestre ? 'perfil-mestre' : 'perfil-operador'));
+      badge.className = 'marca-sub ' + (leitura ? 'perfil-leitura' : (ehMestre ? 'perfil-mestre' : (elevadoPlantao ? 'perfil-plantao' : 'perfil-operador')));
       const ft = resolverFotoUsuario(sessaoAtual.matricula, sessaoAtual.login);
       if (avTopo) {
         avTopo.innerHTML = ft ? '<img class="avatar p" src="' + esc(ft) + '" alt="" style="width:20px;height:20px;margin-right:4px">' : '';
@@ -1668,7 +1673,17 @@
     perfil() { return sessaoAtual ? sessaoAtual.perfil : 'visualizador'; },
     ehAdmin() { return !!(sessaoAtual && sessaoAtual.perfil === 'admin'); },
     ehAdminMestre() { return isAdminMestre(); },
-    somenteLeitura() { return !sessaoAtual || sessaoAtual.perfil === 'visualizador'; },
+    ehOperadorPlantao() { return !!(sessaoAtual && plantaoAtivoEhMeu); },
+    definirPlantaoAtivoMeu(ativo) {
+      const novo = !!(sessaoAtual && ativo);
+      if (plantaoAtivoEhMeu !== novo) {
+        plantaoAtivoEhMeu = novo;
+        aplicarPerfilNaTela();
+      } else {
+        document.body.classList.toggle('modo-operador-plantao', novo);
+      }
+    },
+    somenteLeitura() { return !sessaoAtual || (sessaoAtual.perfil === 'visualizador' && !plantaoAtivoEhMeu); },
     usuarioAtual() {
       return sessaoAtual ? Object.assign({}, sessaoAtual) : { login: '', nome: '', matricula: '', perfil: 'visualizador' };
     },

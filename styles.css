@@ -3190,3 +3190,18 @@ body:not(.modo-admin-mestre) .btn-mestre-so {
   display: block;
   margin-top: 2px;
 }
+
+
+/* ==========================================================================
+   V21: ELEVACAO DINAMICA DO VISUALIZADOR AO ASSUMIR PLANTO CCO
+   ========================================================================== */
+body:not(.modo-admin):not(.modo-operador-plantao) .btn-admin-ou-plantao {
+  display: none !important;
+}
+.marca-sub.perfil-plantao {
+  color: #4ade80;
+  font-weight: 800;
+}
+:root[data-tema="claro"] .marca-sub.perfil-plantao {
+  color: #15803d;
+}
